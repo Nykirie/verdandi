@@ -1,5 +1,3 @@
-<div align="center">
-
 # Verdandi
 
 **A Spring Boot web application by [Nykirie](https://github.com/Nykirie)**
@@ -11,7 +9,6 @@
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-6DB33F)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791)
 
-</div>
 
 ---
 
