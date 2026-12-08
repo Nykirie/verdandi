@@ -165,7 +165,7 @@ and `DB_PASSWORD` as environment variables.
 
 ## Continuous integration
 
-The [Build workflow](.github/workflows/ci.yml) runs on every pull request into
+The [Build workflow](.github/workflows/build-and-test.yml) runs on every pull request into
 `main`:
 
 1. Check out the code.
