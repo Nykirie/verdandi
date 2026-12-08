@@ -1,41 +1,239 @@
+<div align="center">
+
 # Verdandi
 
-A Spring Boot web application (`com.nykirie:Verdandi`).
+**A Spring Boot web application by [Nykirie](https://github.com/Nykirie)**
 
-## Requirements
+*Private repository: proprietary and confidential.*
 
-- Java 25
-- Maven (or use the bundled wrapper `./mvnw`)
+[![Build](https://github.com/Nykirie/verdandi/actions/workflows/ci.yml/badge.svg)](https://github.com/Nykirie/verdandi/actions/workflows/ci.yml)
+![Java](https://img.shields.io/badge/Java-25-orange)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-6DB33F)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791)
 
-## Getting started
+</div>
+
+---
+
+## Table of contents
+
+- [Overview](#overview)
+- [Tech stack](#tech-stack)
+- [Prerequisites](#prerequisites)
+- [Quick start](#quick-start)
+- [Configuration](#configuration)
+- [Database and migrations](#database-and-migrations)
+- [Testing](#testing)
+- [Building and running the jar](#building-and-running-the-jar)
+- [Continuous integration](#continuous-integration)
+- [Development workflow](#development-workflow)
+- [Troubleshooting](#troubleshooting)
+- [Project structure](#project-structure)
+- [Access and license](#access-and-license)
+
+## Overview
+
+Verdandi is a server-side Java web application built on Spring Boot and backed
+by PostgreSQL. The schema is versioned with Flyway, every change is verified by
+integration tests against a real PostgreSQL instance (Testcontainers), and each
+pull request is built in GitHub Actions before it reaches `main`.
+
+> In Norse myth, Verðandi is the Norn of the present. She keeps watch at the
+> well beneath Yggdrasil, guarded by Mímir, which is why the database service
+> account is called `mimir`.
+
+## Tech stack
+
+| Area            | Technology                                          |
+|-----------------|-----------------------------------------------------|
+| Language        | Java 25                                             |
+| Framework       | Spring Boot 4.2.0 (Spring Web MVC)                  |
+| Persistence     | Spring Data JPA (Hibernate), PostgreSQL 18          |
+| Migrations      | Flyway                                              |
+| Observability   | Spring Boot Actuator                                |
+| Developer tools | Spring Boot DevTools, Docker Compose                |
+| Testing         | JUnit 5, Mockito, Testcontainers                    |
+| Build           | Maven 3.10 (via the Maven Wrapper)                  |
+| CI              | GitHub Actions                                      |
+
+## Prerequisites
+
+| Tool   | Version | Notes                                                    |
+|--------|---------|----------------------------------------------------------|
+| JDK    | 25      | Temurin is used in CI                                    |
+| Docker | Recent  | Needed for the local database and for running the tests |
+| Maven  | —       | Optional; use the bundled `./mvnw`                       |
+
+## Quick start
 
 ```bash
-# Run the app
+# 1. Clone the repository (requires access granted by Nykirie)
+git clone git@github.com:Nykirie/verdandi.git
+cd verdandi
+
+# 2. Create your local environment file and fill in the values
+cp .env.example .env
+
+# 3. Start PostgreSQL
+docker compose up -d
+
+# 4. Run the application
 ./mvnw spring-boot:run
+```
 
-# Run the tests
-./mvnw test
+The application is now available at <http://localhost:8080>.
+Check its health at <http://localhost:8080/actuator/health>.
 
-# Build a runnable jar
+## Configuration
+
+Configuration lives in `src/main/resources/application.yml`. Secrets and
+machine-specific values come from environment variables, which are loaded from
+a local `.env` file through `spring.config.import`. Docker Compose reads the
+same file.
+
+| Variable      | Used by             | Description                   | Local value                                 |
+|---------------|---------------------|-------------------------------|---------------------------------------------|
+| `DB_URL`      | Application         | JDBC connection URL           | `jdbc:postgresql://localhost:5432/verdandi` |
+| `DB_USER`     | Application, Docker | Database service account      | `mimir`                                     |
+| `DB_PASSWORD` | Application, Docker | Service account password      | Generated, see below                        |
+| `POSTGRES_DB` | Docker              | Database created on first run | `verdandi`                                  |
+
+Generate the password instead of inventing one, and store it in a password
+manager:
+
+```bash
+openssl rand -hex 24
+```
+
+> [!IMPORTANT]
+> `.env` is git-ignored and must never be committed. Outside local development,
+> provide these values as environment variables or repository secrets, and use
+> a different password for every environment.
+
+## Database and migrations
+
+### Local database
+
+`compose.yml` runs PostgreSQL 18. It listens on `127.0.0.1:5432` only, so it
+is not reachable from other machines, and its data is kept in the
+`postgres-data` volume.
+
+```bash
+docker compose up -d      # start
+docker compose stop       # stop, keeping the data
+docker compose down -v    # remove the container and delete all local data
+```
+
+PostgreSQL creates the database and the `mimir` account only when the volume
+is first created. After changing any database value in `.env`, recreate the
+volume with `docker compose down -v` followed by `docker compose up -d`.
+
+### Migrations
+
+The schema is owned by Flyway. Migrations live in
+`src/main/resources/db/migration` and run automatically on startup.
+
+- Name files `V<version>__<description>.sql`, for example
+  `V1__create_users_table.sql`.
+- Never edit a migration that has already been applied; add a new one instead.
+- Hibernate runs with `ddl-auto: validate`: it checks the entities against the
+  schema but never changes it.
+- `flyway clean` is disabled to protect the data.
+
+## Testing
+
+```bash
+./mvnw test       # unit and integration tests
+./mvnw verify     # full build, as run in CI
+```
+
+Integration tests extend `AbstractPostgresTest`. It connects them through
+`@ServiceConnection` to a single PostgreSQL 18 container
+(`SharedPostgresContainer`) that starts once per test run and stores its data
+in memory. Docker must be running, but no local database or `.env` file is
+required.
+
+Surefire loads Mockito as a Java agent at JVM startup (see `pom.xml`), so the
+tests run without self-attach warnings on recent JDKs.
+
+## Building and running the jar
+
+```bash
 ./mvnw clean package
 java -jar target/Verdandi-0.0.1-SNAPSHOT.jar
 ```
 
-The app starts on <http://localhost:8080> by default. Configuration lives in
-`src/main/resources/application.properties`.
+When running the jar outside the project folder, provide `DB_URL`, `DB_USER`
+and `DB_PASSWORD` as environment variables.
 
-## Tech stack
+## Continuous integration
 
-- Spring Boot 4.2.0
-- Spring Web MVC
-- Maven
+The [Build workflow](.github/workflows/ci.yml) runs on every pull request into
+`main`:
+
+1. Check out the code.
+2. Set up JDK 25 (Temurin).
+3. Run `mvn -B -ntp clean verify`, which compiles the code and runs the full
+   test suite.
+
+A pull request should only be merged once the build is green.
+
+## Development workflow
+
+1. Branch off `main` using a short, descriptive name, for example
+   `feature/user-registration` or `fix/login-redirect`.
+2. Commit using [Conventional Commits](https://www.conventionalcommits.org/):
+
+   | Type       | Use for                                   | Example                                  |
+   |------------|-------------------------------------------|------------------------------------------|
+   | `feat`     | A new feature                             | `feat: add user registration endpoint`   |
+   | `fix`      | A bug fix                                 | `fix: handle missing email on signup`    |
+   | `docs`     | Documentation only                        | `docs: describe local database setup`    |
+   | `test`     | Adding or changing tests                  | `test: cover user repository queries`    |
+   | `refactor` | Code changes without behaviour changes    | `refactor: extract user mapper`          |
+   | `build`    | Build system or dependencies              | `build: add flyway postgresql module`    |
+   | `ci`       | CI configuration                          | `ci: cache maven dependencies`           |
+   | `chore`    | Maintenance                               | `chore: update gitignore`                |
+
+3. Run `./mvnw verify` locally before pushing.
+4. Open a pull request into `main` and wait for the build to pass.
+
+## Troubleshooting
+
+| Problem                                                  | Solution                                                                                    |
+|----------------------------------------------------------|---------------------------------------------------------------------------------------------|
+| `password authentication failed for user "mimir"`        | The volume was created with old credentials. Run `docker compose down -v`, then `up -d`.    |
+| `Connection refused` on port 5432                        | The database isn't running. Start it with `docker compose up -d`.                           |
+| Port 5432 is already in use                              | Another PostgreSQL is running locally. Stop it, or change the host port in `compose.yml` and `DB_URL`. |
+| Tests fail with `Could not find a valid Docker environment` | Start Docker Desktop, then rerun the tests.                                               |
+| `Schema-validation: missing table`                       | An entity has no matching migration. Add a Flyway migration for it.                         |
 
 ## Project structure
 
 ```
-src/
-├── main/
-│   ├── java/com/nykirie/verdandi/   # Application code
-│   └── resources/                   # Configuration
-└── test/java/com/nykirie/verdandi/  # Tests
+verdandi/
+├── .github/workflows/ci.yml              # CI pipeline
+├── .env.example                          # Environment variable template
+├── compose.yml                           # Local PostgreSQL
+├── pom.xml                               # Maven build
+└── src/
+    ├── main/
+    │   ├── java/com/nykirie/verdandi/    # Application code
+    │   └── resources/
+    │       ├── application.yml           # Application configuration
+    │       ├── db/migration/             # Flyway migrations
+    │       ├── static/                   # Static assets
+    │       └── templates/                # View templates
+    └── test/java/com/nykirie/verdandi/
+        ├── AbstractPostgresTest.java     # Base class for database tests
+        └── testcontainers/               # Shared PostgreSQL container
 ```
+
+## Access and license
+
+Copyright © 2026 Nykirie. All rights reserved.
+
+This is a private, proprietary repository. Access is granted only by Nykirie.
+No part of this code may be copied, modified, distributed or used without
+Nykirie's written permission. Having access to the repository does not grant
+any of these rights.
