@@ -1,16 +1,17 @@
-package com.nykirie.verdandi.user.dto;
+package com.nykirie.verdandi.user;
 
+import com.nykirie.verdandi.common.validations.MaxBytes;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 import java.util.Locale;
 
-public record SignUpRequest(
+public record RegisterRequest(
     @NotBlank @Email @Size(max = 255) String email,
-    @NotBlank @Size(min = 10, max = 72) String password) {
+    @NotBlank @Size(min = 10, max = 72) @MaxBytes(72) String password) {
 
-    public SignUpRequest {
+    public RegisterRequest {
         if (email != null) {
             email = email.strip().toLowerCase(Locale.ROOT);
         }
@@ -18,6 +19,6 @@ public record SignUpRequest(
 
     @Override
     public String toString() {
-        return "SignUpRequest{email='" + email + "'}";
+        return "RegisterRequest{email='" + email + "'}";
     }
 }

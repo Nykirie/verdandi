@@ -20,8 +20,8 @@ async function post(url: string, body: BodyInit, contentType: string): Promise<R
   });
 }
 
-export function signUp(email: string, password: string): Promise<Response> {
-  return post("/api/v1/signup", JSON.stringify({ email, password }), "application/json");
+export function register(email: string, password: string): Promise<Response> {
+    return post("/api/v1/register", JSON.stringify({email, password}), "application/json");
 }
 
 // Spring Security's form login reads form fields, not JSON.

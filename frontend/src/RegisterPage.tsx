@@ -1,6 +1,6 @@
-import { type FormEvent, useState } from "react";
-import { Link, useNavigate } from "react-router";
-import { signUp } from "./api";
+import {type FormEvent, useState} from "react";
+import {Link, useNavigate} from "react-router";
+import {register} from "./api";
 
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -18,9 +18,11 @@ export function RegisterPage() {
     setError("");
     setLoading(true);
     try {
-      const response = await signUp(String(data.get("email")), password);
+        const response = await register(String(data.get("email")), password);
       if (response.ok) {
         navigate("/login", { state: { registered: true } });
+      } else if (response.status === 409) {
+          setError("This email is already in use.");
       } else {
         setError("Could not create the account. Check your details and try again.");
       }
