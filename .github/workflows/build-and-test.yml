@@ -26,6 +26,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # SonarQube needs the full history to tell new code from old
 
       - name: Setup Java
         uses: actions/setup-java@v6
@@ -36,6 +38,17 @@ jobs:
 
       - name: Maven clean verify
         run: ./mvnw -B -ntp clean verify
+
+      # Skipped when there is no token, for example on pull requests from forks
+      - name: SonarQube Cloud analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::warning::SONAR_TOKEN is not set, skipping SonarQube analysis"
+            exit 0
+          fi
+          ./mvnw -B -ntp sonar:sonar
 
       - name: Upload test reports on failure
         if: failure()
