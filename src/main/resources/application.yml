@@ -17,3 +17,6 @@ spring:
     open-in-view: false
 server:
   port: 8080
+logging:
+  pattern:
+    correlation: "[%X{traceId:-}] "
