@@ -5,7 +5,6 @@ import org.testcontainers.utility.DockerImageName;
 
 import java.util.Map;
 
-
 public final class SharedPostgresContainer {
 
     private static final PostgreSQLContainer CONTAINER =

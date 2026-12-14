@@ -20,6 +20,8 @@
         even when no other plugin (e.g. JaCoCo) sets it -->
         <argLine></argLine>
         <maven.compiler.proc>full</maven.compiler.proc>
+        <!-- Lets CI run integration tests without repeating the unit tests -->
+        <skipUTs>false</skipUTs>
         <jacoco.version>0.8.16</jacoco.version>
         <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
         <sonar.host.url>https://sonarcloud.io</sonar.host.url>
@@ -193,7 +195,7 @@
                 <configuration>
                     <!--suppress UnresolvedMavenProperty -->
                     <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar} -Xshare:off</argLine>
-                    <excludes>**/*IT.java</excludes>
+                    <skipTests>${skipUTs}</skipTests>
                 </configuration>
             </plugin>
             <plugin>
@@ -202,7 +204,6 @@
                 <configuration>
                     <!--suppress UnresolvedMavenProperty -->
                     <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar} -Xshare:off</argLine>
-                    <includes>**/*IT.java</includes>
                 </configuration>
             </plugin>
         </plugins>
