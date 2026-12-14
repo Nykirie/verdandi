@@ -1,4 +1,4 @@
-package com.nykirie.verdandi.user;
+package com.nykirie.verdandi.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

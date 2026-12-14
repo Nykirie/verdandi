@@ -1,4 +1,4 @@
-package com.nykirie.verdandi.common.error;
+package com.nykirie.verdandi.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;

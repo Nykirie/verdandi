@@ -1,6 +1,6 @@
-package com.nykirie.verdandi.user;
+package com.nykirie.verdandi.dto;
 
-import com.nykirie.verdandi.common.validations.MaxBytes;
+import com.nykirie.verdandi.validation.MaxBytes;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

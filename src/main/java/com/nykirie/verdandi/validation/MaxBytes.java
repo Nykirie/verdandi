@@ -1,4 +1,4 @@
-package com.nykirie.verdandi.common.validations;
+package com.nykirie.verdandi.validation;
 
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;

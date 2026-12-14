@@ -1,8 +1,9 @@
 package com.nykirie.verdandi.security;
 
-import com.nykirie.verdandi.common.error.ApiError;
+import com.nykirie.verdandi.exception.ApiError;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -21,6 +22,7 @@ import java.io.IOException;
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
+@Slf4j
 public class SecurityConfig {
 
     @Bean
@@ -42,9 +44,10 @@ public class SecurityConfig {
             .build();
     }
 
-    // One message for an unknown email and a wrong password, so accounts cannot be discovered.
     private static void writeBadCredentials(HttpServletRequest request, HttpServletResponse response,
                                             ObjectMapper objectMapper) throws IOException {
+        log.warn("Failed login attempt!");
+
         response.setStatus(HttpStatus.UNAUTHORIZED.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         objectMapper.writeValue(response.getOutputStream(), ApiError.of(HttpStatus.UNAUTHORIZED,

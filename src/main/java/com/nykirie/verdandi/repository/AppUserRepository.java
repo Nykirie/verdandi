@@ -1,5 +1,6 @@
-package com.nykirie.verdandi.user;
+package com.nykirie.verdandi.repository;
 
+import com.nykirie.verdandi.entity.AppUser;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

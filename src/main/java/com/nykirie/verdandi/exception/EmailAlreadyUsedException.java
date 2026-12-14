@@ -1,6 +1,5 @@
-package com.nykirie.verdandi.user;
+package com.nykirie.verdandi.exception;
 
-import com.nykirie.verdandi.common.error.ApiException;
 import org.springframework.http.HttpStatus;
 
 public class EmailAlreadyUsedException extends ApiException {

@@ -1,5 +1,11 @@
-package com.nykirie.verdandi.user;
+package com.nykirie.verdandi.service;
 
+import com.nykirie.verdandi.dto.AppUserResponse;
+import com.nykirie.verdandi.dto.RegisterRequest;
+import com.nykirie.verdandi.entity.AppUser;
+import com.nykirie.verdandi.entity.Role;
+import com.nykirie.verdandi.exception.EmailAlreadyUsedException;
+import com.nykirie.verdandi.repository.AppUserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

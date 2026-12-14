@@ -1,4 +1,4 @@
-package com.nykirie.verdandi.common.error;
+package com.nykirie.verdandi.exception;
 
 import org.springframework.http.HttpStatus;
 
