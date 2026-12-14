@@ -1,4 +1,4 @@
-import {type FormEvent, useState} from "react";
+import {type SubmitEvent, useState} from "react";
 import {Link, useNavigate} from "react-router";
 import {register} from "./api";
 
@@ -7,7 +7,7 @@ export function RegisterPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const password = String(data.get("password"));

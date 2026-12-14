@@ -29,3 +29,7 @@ export function logIn(email: string, password: string): Promise<Response> {
   const form = new URLSearchParams({ email, password });
   return post("/api/v1/login", form, "application/x-www-form-urlencoded");
 }
+
+export function logOut(): Promise<Response> {
+    return post("/api/v1/logout", "", "application/x-www-form-urlencoded");
+}

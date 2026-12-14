@@ -1,14 +1,14 @@
-import { type FormEvent, useState } from "react";
-import { Link, useLocation } from "react-router";
-import { logIn } from "./api";
+import {type SubmitEvent, useState} from "react";
+import {Link, useLocation, useNavigate} from "react-router";
+import {logIn} from "./api";
 
 export function LoginPage() {
   const justRegistered = useLocation().state?.registered === true;
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [loggedIn, setLoggedIn] = useState(false);
+  const navigate = useNavigate();
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     setError("");
@@ -16,7 +16,7 @@ export function LoginPage() {
     try {
       const response = await logIn(String(data.get("email")), String(data.get("password")));
       if (response.ok) {
-        setLoggedIn(true);
+        navigate("/me", { replace: true });
       } else if (response.status === 401) {
         setError("Wrong email or password.");
       } else {
@@ -27,14 +27,6 @@ export function LoginPage() {
     } finally {
       setLoading(false);
     }
-  }
-
-  if (loggedIn) {
-    return (
-      <main className="card">
-        <h1>You are logged in</h1>
-      </main>
-    );
   }
 
   return (

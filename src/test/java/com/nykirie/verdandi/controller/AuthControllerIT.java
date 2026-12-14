@@ -1,7 +1,7 @@
 package com.nykirie.verdandi.controller;
 
-import com.nykirie.verdandi.repository.AppUserRepository;
 import com.nykirie.verdandi.AbstractPostgresTest;
+import com.nykirie.verdandi.repository.AppUserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -99,6 +99,25 @@ class AuthControllerIT extends AbstractPostgresTest {
                 .andExpect(jsonPath("$.code").value("BAD_CREDENTIALS"))
                 .andExpect(jsonPath("$.message").value("Wrong email or password."));
         }
+    }
+
+    @Test
+    void protectedEndpoint_whenNotLoggedIn_returns401() throws Exception {
+        mockMvc.perform(get("/api/v1/me"))
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+    }
+
+    @Test
+    void logout_returns204() throws Exception {
+        mockMvc.perform(post("/api/v1/logout").with(csrf()))
+            .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void post_whenCsrfTokenIsMissing_returns403() throws Exception {
+        mockMvc.perform(post("/api/v1/logout"))
+            .andExpect(status().isForbidden());
     }
 
     private ResultActions register(String email, String password) throws Exception {
