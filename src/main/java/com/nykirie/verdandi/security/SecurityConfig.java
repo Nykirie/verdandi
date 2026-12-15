@@ -27,25 +27,31 @@ import java.io.IOException;
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http, ObjectMapper objectMapper) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, ObjectMapper objectMapper,
+                                           RestAccessDeniedHandler accessDeniedHandler,
+                                           RestAuthenticationEntryPoint authenticationEntryPoint) throws Exception {
         return http
             .csrf(CsrfConfigurer::spa)
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/css/**", "/js/**", "/images/**").permitAll()
                 .requestMatchers("/actuator/health").permitAll()
-                .requestMatchers("/api/v1/register").permitAll()
+                .requestMatchers("/app/**").permitAll()
+                .requestMatchers("/api/v1/auth/register").permitAll()
+                .requestMatchers("/api/v1/auth/csrf").permitAll()
                 .requestMatchers("/error").permitAll()
                 .anyRequest().authenticated())
             .formLogin(form -> form
-                .loginProcessingUrl("/api/v1/login")
+                .loginProcessingUrl("/api/v1/auth/login")
                 .usernameParameter("email")
                 .successHandler((req, res, auth) -> res.setStatus(204))
                 .failureHandler((req, res, ex) -> writeBadCredentials(req, res, objectMapper)))
-            .exceptionHandling(e -> e.authenticationEntryPoint(
-                (req, res, ex) -> writeUnauthorized(req, res, objectMapper)))
+            .exceptionHandling(e -> e
+                .authenticationEntryPoint(authenticationEntryPoint)
+                .accessDeniedHandler(accessDeniedHandler))
             .logout(logout -> logout
-                .logoutUrl("/api/v1/logout")
-                .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
+                .logoutUrl("/api/v1/auth/logout")
+                .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT))
+                .deleteCookies("JSESSIONID")
+            )
             .build();
     }
 
@@ -57,14 +63,6 @@ public class SecurityConfig {
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         objectMapper.writeValue(response.getOutputStream(), ApiError.of(HttpStatus.UNAUTHORIZED,
             "BAD_CREDENTIALS", "Wrong email or password.", request.getRequestURI()));
-    }
-
-    private static void writeUnauthorized(HttpServletRequest request, HttpServletResponse response,
-                                          ObjectMapper objectMapper) throws IOException {
-        response.setStatus(HttpStatus.UNAUTHORIZED.value());
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        objectMapper.writeValue(response.getOutputStream(), ApiError.of(HttpStatus.UNAUTHORIZED,
-            "UNAUTHORIZED", "Please log in.", request.getRequestURI()));
     }
 
     @Bean

@@ -6,16 +6,17 @@ import com.nykirie.verdandi.entity.AppUser;
 import com.nykirie.verdandi.entity.Role;
 import com.nykirie.verdandi.exception.EmailAlreadyUsedException;
 import com.nykirie.verdandi.repository.AppUserRepository;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
 
@@ -32,7 +33,7 @@ public class AppUserService implements UserDetailsService {
             .orElseThrow(() -> new UsernameNotFoundException(email));
         return User.withUsername(appUser.getEmail())
             .password(appUser.getPasswordHash())
-            .roles(appUser.getRole().name())
+            .roles(appUser.getRole().name()).disabled(!appUser.isActiveAccount())
             .build();
     }
 
@@ -50,5 +51,12 @@ public class AppUserService implements UserDetailsService {
 
         log.info("Successfully registered user {}", saved.getId());
         return AppUserResponse.from(saved);
+    }
+
+    public AppUserResponse getCurrentLogin(Authentication authentication) {
+        AppUser authenticatedUser = appUserRepository.findByEmail(authentication.getName())
+            .orElseThrow(() -> new UsernameNotFoundException(authentication.getName()));
+
+        return AppUserResponse.from(authenticatedUser);
     }
 }

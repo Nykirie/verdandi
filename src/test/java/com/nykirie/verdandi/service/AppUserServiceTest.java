@@ -17,6 +17,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.Collection;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -84,5 +85,20 @@ class AppUserServiceTest {
 
         assertThatThrownBy(() -> appUserService.loadUserByUsername(EMAIL))
             .isInstanceOf(UsernameNotFoundException.class);
+    }
+
+    @Test
+    void loadUserByUsername_whenAccountIsNotActive_refuseLogin() {
+        AppUser inactiveUser = new AppUser(EMAIL, HASH, Role.SPECIALIST);
+        inactiveUser.setActiveAccount(false);
+        appUserRepository.save(inactiveUser);
+
+
+        when(appUserRepository.findByEmail(EMAIL))
+            .thenReturn(Optional.of(inactiveUser));
+
+        UserDetails userDetails = appUserService.loadUserByUsername(inactiveUser.getEmail());
+        Collection<? extends GrantedAuthority> authorities = userDetails.getAuthorities();
+
     }
 }

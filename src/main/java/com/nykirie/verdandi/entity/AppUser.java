@@ -12,6 +12,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedBy;
 import org.springframework.data.annotation.LastModifiedDate;
@@ -47,6 +48,7 @@ public class AppUser {
     private SubscriptionPlan subscriptionPlan;
 
     @Column(nullable = false)
+    @Setter
     private boolean isActiveAccount;
 
     @CreatedDate
