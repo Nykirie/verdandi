@@ -69,17 +69,17 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+    public ResponseEntity<ApiError> handleAccessDenied(HttpServletRequest request) {
         log.warn("Access denied at {}", request.getRequestURI());
         return build(HttpStatus.FORBIDDEN, "FORBIDDEN", "You don't have access.", request);
     }
 
     @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<ApiError> handleUnauthenticated(AuthenticationException ex, HttpServletRequest request) {
+    public ResponseEntity<ApiError> handleUnauthenticated(HttpServletRequest request) {
         log.warn("Unauthenticated access at {}", request.getRequestURI());
         return build(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Please log in.", request);
     }
-    
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> handleUnexpected(Exception ex, HttpServletRequest request) {
         log.error("Unhandled exception at {}", request.getRequestURI(), ex);

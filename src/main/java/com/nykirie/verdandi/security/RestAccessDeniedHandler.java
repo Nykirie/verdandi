@@ -2,6 +2,7 @@ package com.nykirie.verdandi.security;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.jspecify.annotations.NullMarked;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -12,6 +13,7 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
  * Hands filter-level access denials (e.g. a missing CSRF token) to {@code GlobalExceptionHandler},
  * so the {@code ApiError} body is built in one place only.
  */
+@NullMarked
 @Component
 public class RestAccessDeniedHandler implements AccessDeniedHandler {
 

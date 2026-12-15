@@ -29,7 +29,7 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, ObjectMapper objectMapper,
                                            RestAccessDeniedHandler accessDeniedHandler,
-                                           RestAuthenticationEntryPoint authenticationEntryPoint) throws Exception {
+                                           RestAuthenticationEntryPoint authenticationEntryPoint) {
         return http
             .csrf(CsrfConfigurer::spa)
             .authorizeHttpRequests(auth -> auth
@@ -42,8 +42,8 @@ public class SecurityConfig {
             .formLogin(form -> form
                 .loginProcessingUrl("/api/v1/auth/login")
                 .usernameParameter("email")
-                .successHandler((req, res, auth) -> res.setStatus(204))
-                .failureHandler((req, res, ex) -> writeBadCredentials(req, res, objectMapper)))
+                .successHandler((_, res, _) -> res.setStatus(204))
+                .failureHandler((req, res, _) -> writeBadCredentials(req, res, objectMapper)))
             .exceptionHandling(e -> e
                 .authenticationEntryPoint(authenticationEntryPoint)
                 .accessDeniedHandler(accessDeniedHandler))
