@@ -8,7 +8,7 @@ import com.nykirie.verdandi.exception.EmailAlreadyUsedException;
 import com.nykirie.verdandi.repository.AppUserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.NullMarked;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -28,7 +28,8 @@ public class AppUserService implements UserDetailsService {
     private final PasswordEncoder passwordEncoder;
 
     @Override
-    public UserDetails loadUserByUsername(@NonNull String email) throws UsernameNotFoundException {
+    @NullMarked
+    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
         AppUser appUser = appUserRepository.findByEmail(email.strip().toLowerCase(Locale.ROOT))
             .orElseThrow(() -> new UsernameNotFoundException(email));
         return User.withUsername(appUser.getEmail())
