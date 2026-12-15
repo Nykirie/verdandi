@@ -7,9 +7,12 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
-import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -30,6 +33,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException ex,
                                                      HttpServletRequest request) {
+        log.warn("Validation failed at {}", request.getRequestURI());
         List<ApiError.FieldError> fieldErrors = ex.getBindingResult().getFieldErrors().stream()
             .map(e -> new ApiError.FieldError(e.getField(), e.getDefaultMessage()))
             .toList();
@@ -63,6 +67,24 @@ public class GlobalExceptionHandler {
 
         log.warn("Constraint violated at {}: {}", request.getRequestURI(), constraint);
         return build(HttpStatus.CONFLICT, "DATA_CONFLICT", "The request conflicts with existing data.", request);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiError> handleAccessDenied(HttpServletRequest request) {
+        log.warn("Access denied at {}", request.getRequestURI());
+        return build(HttpStatus.FORBIDDEN, "FORBIDDEN", "You don't have access.", request);
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ApiError> handleUnauthenticated(HttpServletRequest request) {
+        log.warn("Unauthenticated access at {}", request.getRequestURI());
+        return build(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Please log in.", request);
+    }
+    
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<ApiError> handleBadCredentialsException(HttpServletRequest request) {
+        log.warn("Unauthorized access at {}", request.getRequestURI());
+        return build(HttpStatus.UNAUTHORIZED, "BAD_CREDENTIALS", "Wrong email or password.", request);
     }
 
     @ExceptionHandler(Exception.class)

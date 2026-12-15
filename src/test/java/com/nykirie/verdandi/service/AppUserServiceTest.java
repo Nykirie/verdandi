@@ -12,9 +12,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
@@ -65,24 +62,19 @@ class AppUserServiceTest {
     }
 
     @Test
-    void loadUserByUsername_whenEmailHasSpacesAndCapitals_findsTheUser() {
-        when(appUserRepository.findByEmail(EMAIL))
-            .thenReturn(Optional.of(new AppUser(EMAIL, HASH, Role.SPECIALIST)));
+    void findByEmail_whenEmailHasSpacesAndCapitals_searchesByNormalizedEmail() {
+        AppUser user = new AppUser(EMAIL, HASH, Role.SPECIALIST);
+        when(appUserRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
 
-        UserDetails user = appUserService.loadUserByUsername("  Ana@Example.COM ");
+        Optional<AppUser> found = appUserService.findByEmail("  Ana@Example.COM ");
 
-        assertThat(user.getUsername()).isEqualTo(EMAIL);
-        assertThat(user.getPassword()).isEqualTo(HASH);
-        assertThat(user.getAuthorities())
-            .extracting(GrantedAuthority::getAuthority)
-            .containsExactly("ROLE_SPECIALIST");
+        assertThat(found).containsSame(user);
     }
 
     @Test
-    void loadUserByUsername_whenEmailIsUnknown_throws() {
+    void findByEmail_whenEmailIsUnknown_returnsEmpty() {
         when(appUserRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> appUserService.loadUserByUsername(EMAIL))
-            .isInstanceOf(UsernameNotFoundException.class);
+        assertThat(appUserService.findByEmail(EMAIL)).isEmpty();
     }
 }

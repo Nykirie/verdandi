@@ -6,34 +6,24 @@ import com.nykirie.verdandi.entity.AppUser;
 import com.nykirie.verdandi.entity.Role;
 import com.nykirie.verdandi.exception.EmailAlreadyUsedException;
 import com.nykirie.verdandi.repository.AppUserRepository;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.jspecify.annotations.NonNull;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
+import java.util.Optional;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class AppUserService implements UserDetailsService {
+public class AppUserService {
     private final AppUserRepository appUserRepository;
     private final PasswordEncoder passwordEncoder;
 
-    @Override
-    public UserDetails loadUserByUsername(@NonNull String email) throws UsernameNotFoundException {
-        AppUser appUser = appUserRepository.findByEmail(email.strip().toLowerCase(Locale.ROOT))
-            .orElseThrow(() -> new UsernameNotFoundException(email));
-        return User.withUsername(appUser.getEmail())
-            .password(appUser.getPasswordHash())
-            .roles(appUser.getRole().name())
-            .build();
+    public Optional<AppUser> findByEmail(String email) {
+        return appUserRepository.findByEmail(email.strip().toLowerCase(Locale.ROOT));
     }
 
     @Transactional

@@ -4,4 +4,3 @@ spring:
 logging:
   level:
     com.nykirie.verdandi: debug
-    org.hibernate.SQL: debug
