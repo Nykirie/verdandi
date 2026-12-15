@@ -33,3 +33,16 @@ export function logIn(email: string, password: string): Promise<Response> {
 export function logOut(): Promise<Response> {
     return post("/api/v1/auth/logout", "", "application/x-www-form-urlencoded");
 }
+
+
+export class UnauthorizedError extends Error {
+}
+
+export type Me = { email: string; role: string };
+
+export async function getMe(): Promise<Me> {
+    const response = await fetch("/api/v1/me");
+    if (response.status === 401) throw new UnauthorizedError();
+    if (!response.ok) throw new Error("Something went wrong.");
+    return response.json();
+}

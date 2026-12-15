@@ -1,3 +1,4 @@
+import {useQueryClient} from "@tanstack/react-query";
 import {type SubmitEvent, useState} from "react";
 import {Link, useLocation, useNavigate} from "react-router";
 import {logIn} from "./api";
@@ -7,6 +8,7 @@ export function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -16,7 +18,9 @@ export function LoginPage() {
     try {
       const response = await logIn(String(data.get("email")), String(data.get("password")));
       if (response.ok) {
-        navigate("/me", { replace: true });
+          // forget the failed "me" answer from before the login
+          queryClient.clear();
+          navigate("/", {replace: true});
       } else if (response.status === 401) {
         setError("Wrong email or password.");
       } else {
