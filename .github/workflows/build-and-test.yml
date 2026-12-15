@@ -26,6 +26,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # SonarQube needs the full history to tell new code from old
 
       - name: Setup Java
         uses: actions/setup-java@v6
@@ -34,13 +36,33 @@ jobs:
           java-version: '25'
           cache: maven  # Caches ~/.m2/repository to speed up builds
 
-      - name: Maven clean verify
-        run: ./mvnw -B -ntp clean verify
+      - name: Build
+        run: ./mvnw -B -ntp clean test-compile
+
+      - name: Unit tests
+        run: ./mvnw -B -ntp test
+
+      # No clean here: it would delete the coverage collected by the unit tests
+      - name: Integration tests and coverage report
+        run: ./mvnw -B -ntp verify -DskipUTs=true
+
+      # Skipped when there is no token, for example on pull requests from forks
+      - name: SonarQube Cloud analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::warning::SONAR_TOKEN is not set, skipping SonarQube analysis"
+            exit 0
+          fi
+          ./mvnw -B -ntp sonar:sonar
 
       - name: Upload test reports on failure
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: surefire-reports
-          path: target/surefire-reports/
+          name: test-reports
+          path: |
+            target/surefire-reports/
+            target/failsafe-reports/
           retention-days: 7
