@@ -1,13 +1,11 @@
 package com.nykirie.verdandi.security;
 
-import com.nykirie.verdandi.exception.ApiError;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import com.nykirie.verdandi.security.handlers.RestAccessDeniedHandler;
+import com.nykirie.verdandi.security.handlers.RestAuthenticationFailureHandler;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -16,9 +14,6 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
-import tools.jackson.databind.ObjectMapper;
-
-import java.io.IOException;
 
 @Configuration
 @EnableWebSecurity
@@ -27,9 +22,10 @@ import java.io.IOException;
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http, ObjectMapper objectMapper,
+    public SecurityFilterChain filterChain(HttpSecurity http,
                                            RestAccessDeniedHandler accessDeniedHandler,
-                                           RestAuthenticationEntryPoint authenticationEntryPoint) {
+                                           RestAuthenticationEntryPoint authenticationEntryPoint,
+                                           RestAuthenticationFailureHandler restAuthenticationFailureHandler) {
         return http
             .csrf(CsrfConfigurer::spa)
             .authorizeHttpRequests(auth -> auth
@@ -43,7 +39,7 @@ public class SecurityConfig {
                 .loginProcessingUrl("/api/v1/auth/login")
                 .usernameParameter("email")
                 .successHandler((_, res, _) -> res.setStatus(204))
-                .failureHandler((req, res, _) -> writeBadCredentials(req, res, objectMapper)))
+                .failureHandler(restAuthenticationFailureHandler))
             .exceptionHandling(e -> e
                 .authenticationEntryPoint(authenticationEntryPoint)
                 .accessDeniedHandler(accessDeniedHandler))
@@ -53,16 +49,6 @@ public class SecurityConfig {
                 .deleteCookies("JSESSIONID")
             )
             .build();
-    }
-
-    private static void writeBadCredentials(HttpServletRequest request, HttpServletResponse response,
-                                            ObjectMapper objectMapper) throws IOException {
-        log.warn("Failed login attempt!");
-
-        response.setStatus(HttpStatus.UNAUTHORIZED.value());
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        objectMapper.writeValue(response.getOutputStream(), ApiError.of(HttpStatus.UNAUTHORIZED,
-            "BAD_CREDENTIALS", "Wrong email or password.", request.getRequestURI()));
     }
 
     @Bean

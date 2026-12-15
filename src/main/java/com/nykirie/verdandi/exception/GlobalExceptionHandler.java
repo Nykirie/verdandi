@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
@@ -78,6 +79,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleUnauthenticated(HttpServletRequest request) {
         log.warn("Unauthenticated access at {}", request.getRequestURI());
         return build(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Please log in.", request);
+    }
+    
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<ApiError> handleBadCredentialsException(HttpServletRequest request) {
+        log.warn("Unauthorized access at {}", request.getRequestURI());
+        return build(HttpStatus.UNAUTHORIZED, "BAD_CREDENTIALS", "Wrong email or password.", request);
     }
 
     @ExceptionHandler(Exception.class)

@@ -1,4 +1,4 @@
-package com.nykirie.verdandi.security;
+package com.nykirie.verdandi.security.handlers;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
