@@ -17,6 +17,14 @@ spring:
     open-in-view: false
 server:
   port: 8080
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+        #secure: true
+      timeout: 30m
 logging:
   pattern:
     correlation: "[%X{traceId:-}] "
+

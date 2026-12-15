@@ -6,7 +6,7 @@ function readCookie(name: string): string | undefined {
 async function csrfToken(): Promise<string> {
   if (!readCookie("XSRF-TOKEN")) {
     // Any request to the backend makes Spring Security set the cookie.
-    await fetch("/api/v1/csrf", { redirect: "manual" });
+      await fetch("/api/v1/auth/csrf", {redirect: "manual"});
   }
   return readCookie("XSRF-TOKEN") ?? "";
 }
@@ -21,15 +21,15 @@ async function post(url: string, body: BodyInit, contentType: string): Promise<R
 }
 
 export function register(email: string, password: string): Promise<Response> {
-    return post("/api/v1/register", JSON.stringify({email, password}), "application/json");
+    return post("/api/v1/auth/register", JSON.stringify({email, password}), "application/json");
 }
 
 // Spring Security's form login reads form fields, not JSON.
 export function logIn(email: string, password: string): Promise<Response> {
   const form = new URLSearchParams({ email, password });
-  return post("/api/v1/login", form, "application/x-www-form-urlencoded");
+    return post("/api/v1/auth/login", form, "application/x-www-form-urlencoded");
 }
 
 export function logOut(): Promise<Response> {
-    return post("/api/v1/logout", "", "application/x-www-form-urlencoded");
+    return post("/api/v1/auth/logout", "", "application/x-www-form-urlencoded");
 }
