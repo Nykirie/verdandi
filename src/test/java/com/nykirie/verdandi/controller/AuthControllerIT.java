@@ -4,12 +4,14 @@ import com.nykirie.verdandi.AbstractPostgresTest;
 import com.nykirie.verdandi.entity.AppUser;
 import com.nykirie.verdandi.entity.Role;
 import com.nykirie.verdandi.repository.AppUserRepository;
+import com.nykirie.verdandi.security.AppUserPrincipal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -17,6 +19,9 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -106,6 +111,30 @@ class AuthControllerIT extends AbstractPostgresTest {
                 .andExpect(jsonPath("$.code").value("BAD_CREDENTIALS"))
                 .andExpect(jsonPath("$.message").value("Wrong email or password."));
         }
+    }
+
+    @Test
+    void login_whenAccountIsDeactivated_returns401() throws Exception {
+        AppUser user = new AppUser("off@example.com", passwordEncoder.encode(PASSWORD), Role.SPECIALIST);
+        user.setActiveAccount(false);
+        AppUser saved = appUserRepository.save(user);
+
+        assertThat(saved.isActiveAccount()).isFalse();
+        logIn("off@example.com", PASSWORD)
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.code").value("BAD_CREDENTIALS"));
+    }
+
+    @Test
+    void login_keepsUserIdInSessionPrincipal() throws Exception {
+        register("ana@example.com", PASSWORD);
+
+        MockHttpSession session = loggedInSession("ana@example.com");
+
+        SecurityContext securityContext = (SecurityContext) session.getAttribute("SPRING_SECURITY_CONTEXT");
+        AppUserPrincipal principal = (AppUserPrincipal) securityContext.getAuthentication().getPrincipal();
+        UUID savedId = appUserRepository.findByEmail("ana@example.com").orElseThrow().getId();
+        assertThat(principal.getId()).isEqualTo(savedId);
     }
 
     @Test
