@@ -20,7 +20,7 @@ export function LoginPage() {
         try {
             const response = await logIn(values.email, values.password);
       if (response.ok) {
-          // forget the failed "me" answer from before the login
+          // forget the failed "dashboard" answer from before the login
           queryClient.clear();
           navigate("/", {replace: true});
       } else if (response.status === 401) {

@@ -38,10 +38,10 @@ export function logOut(): Promise<Response> {
 export class UnauthorizedError extends Error {
 }
 
-export type Me = { email: string; role: string };
+export type Dashboard = { email: string; role: string };
 
-export async function getMe(): Promise<Me> {
-    const response = await fetch("/api/v1/me");
+export async function getDashboard(): Promise<Dashboard> {
+    const response = await fetch("/api/v1/dashboard");
     if (response.status === 401) throw new UnauthorizedError();
     if (!response.ok) throw new Error("Something went wrong.");
     return response.json();
