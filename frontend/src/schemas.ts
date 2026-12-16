@@ -9,3 +9,10 @@ export const registerSchema = z.object({
     path: ["confirmPassword"],
 });
 export type RegisterForm = z.infer<typeof registerSchema>;
+
+
+export const loginSchema = z.object({
+    email: z.email("Enter a valid email."),
+    password: z.string().min(1, "Enter your password.")
+});
+export type LoginForm = z.infer<typeof loginSchema>;

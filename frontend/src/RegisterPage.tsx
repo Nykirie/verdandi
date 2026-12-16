@@ -19,6 +19,11 @@ export function RegisterPage() {
         navigate("/login", { state: { registered: true } });
       } else if (response.status === 409) {
           setError("email", {message: "This email is already in use."});
+      } else if (response.status === 400) {
+          const body = await response.json();
+          for (const e of body.fieldErrors) {
+              setError(e.field, {message: e.message});
+          }
       } else {
           setFormError("Could not create the account. Check your details and try again.");
       }

@@ -1,51 +1,54 @@
 import {useQueryClient} from "@tanstack/react-query";
-import {type SubmitEvent, useState} from "react";
+import {useState} from "react";
 import {Link, useLocation, useNavigate} from "react-router";
 import {logIn} from "./api";
+import {LoginForm, loginSchema} from "./schemas";
+import {useForm} from "react-hook-form";
+import {zodResolver} from "@hookform/resolvers/zod";
 
 export function LoginPage() {
   const justRegistered = useLocation().state?.registered === true;
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
+    const [formError, setFormError] = useState("");
+    const {register: field, handleSubmit, formState: {errors, isSubmitting}} =
+        useForm<LoginForm>({resolver: zodResolver(loginSchema)});
+    const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    setError("");
-    setLoading(true);
-    try {
-      const response = await logIn(String(data.get("email")), String(data.get("password")));
+    async function onSubmit(values: LoginForm) {
+        setFormError("");
+
+        try {
+            const response = await logIn(values.email, values.password);
       if (response.ok) {
           // forget the failed "me" answer from before the login
           queryClient.clear();
           navigate("/", {replace: true});
       } else if (response.status === 401) {
-        setError("Wrong email or password.");
+          setFormError("Wrong email or password.");
       } else {
-        setError("Something went wrong. Please try again.");
+          setFormError("Something went wrong. Please try again.");
       }
     } catch {
-      setError("Cannot reach the server.");
-    } finally {
-      setLoading(false);
+            setFormError("Cannot reach the server.");
+        }
     }
-  }
 
   return (
     <main className="card">
       <h1>Log in</h1>
       {justRegistered && <p className="success">Account created. You can log in now.</p>}
-      <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <label htmlFor="email">Email</label>
-        <input id="email" name="email" type="email" autoComplete="email" required />
+            <input id="email" type="email" autoComplete="email" {...field("email")} />
+            {errors.email && <p className="error" role="alert">{errors.email.message}</p>}
 
         <label htmlFor="password">Password</label>
-        <input id="password" name="password" type="password" autoComplete="current-password" required />
+            <input id="password" type="password" autoComplete="current-password" {...field("password")} />
+            {errors.password && <p className="error" role="alert">{errors.password.message}</p>}
 
-        {error && <p className="error" role="alert">{error}</p>}
-        <button type="submit" disabled={loading}>{loading ? "Logging in…" : "Log in"}</button>
+            {formError && <p className="error" role="alert">{formError}</p>}
+
+            <button type="submit" disabled={isSubmitting}>{isSubmitting ? "Logging in…" : "Log in"}</button>
       </form>
       <p>No account? <Link to="/register">Create one</Link></p>
     </main>
