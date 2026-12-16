@@ -10,10 +10,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("api/v1")
-public class MeController {
+public class DashboardController {
 
-    @GetMapping("/me")
-    public ResponseEntity<AppUserResponse> me(@AuthenticationPrincipal AppUserPrincipal principal) {
+    @GetMapping("/dashboard")
+    public ResponseEntity<AppUserResponse> dashboard(@AuthenticationPrincipal AppUserPrincipal principal) {
         return ResponseEntity.ok(new AppUserResponse(principal.getUsername(), principal.getRole()));
     }
 }

@@ -139,28 +139,28 @@ class AuthControllerIT extends AbstractPostgresTest {
 
     @Test
     void protectedEndpoint_whenNotLoggedIn_returns401() throws Exception {
-        mockMvc.perform(get("/api/v1/me"))
+        mockMvc.perform(get("/api/v1/dashboard"))
             .andExpect(status().isUnauthorized())
             .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
     }
 
     @Test
-    void me_whenLoggedInAsSpecialist_returnsEmailAndRole() throws Exception {
+    void dashboard_whenLoggedInAsSpecialist_returnsEmailAndRole() throws Exception {
         register("ana@example.com", PASSWORD);
         MockHttpSession session = loggedInSession("ana@example.com");
 
-        mockMvc.perform(get("/api/v1/me").session(session))
+        mockMvc.perform(get("/api/v1/dashboard").session(session))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.email").value("ana@example.com"))
             .andExpect(jsonPath("$.role").value("SPECIALIST"));
     }
 
     @Test
-    void me_whenLoggedInAsAdmin_returnsAdminRole() throws Exception {
+    void dashboard_whenLoggedInAsAdmin_returnsAdminRole() throws Exception {
         appUserRepository.save(new AppUser("admin@example.com", passwordEncoder.encode(PASSWORD), Role.ADMIN));
         MockHttpSession session = loggedInSession("admin@example.com");
 
-        mockMvc.perform(get("/api/v1/me").session(session))
+        mockMvc.perform(get("/api/v1/dashboard").session(session))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.email").value("admin@example.com"))
             .andExpect(jsonPath("$.role").value("ADMIN"));

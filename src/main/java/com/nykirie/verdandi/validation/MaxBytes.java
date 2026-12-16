@@ -20,7 +20,7 @@ public @interface MaxBytes {
 
     int value();
 
-    String message() default "is too long";
+    String message() default "Password is too long.";
 
     Class<?>[] groups() default {};
 
