@@ -1,6 +1,6 @@
-import {useQueryClient} from "@tanstack/react-query";
-import {useNavigate, useOutletContext} from "react-router";
-import {logOut, type Dashboard} from "../api/api";
+import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate, useOutletContext } from "react-router";
+import { logOut, type Dashboard } from "../api/api";
 
 export function DashboardPage() {
     const dashboard = useOutletContext<Dashboard>();
@@ -12,7 +12,7 @@ export function DashboardPage() {
         if (response.ok) {
             // otherwise the next user would see the old "dashboard" from the cache
             queryClient.clear();
-            navigate("/login", {replace: true});
+            navigate("/login", { replace: true });
         }
     }
 
