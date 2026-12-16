@@ -80,7 +80,10 @@ export function LoginPage() {
                 </button>
             </form>
             <p>
-                No account? <Link to="/register">Create one</Link>
+                No account?{" "}
+                <Link to="/register" className="link link-primary">
+                    Create one
+                </Link>
             </p>
         </main>
     );

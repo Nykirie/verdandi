@@ -92,7 +92,10 @@ export function RegisterPage() {
                 </button>
             </form>
             <p>
-                Already have an account? <Link to="/login">Log in</Link>
+                Already have an account?{" "}
+                <Link to="/login" className="link link-primary">
+                    Login
+                </Link>
             </p>
         </main>
     );
