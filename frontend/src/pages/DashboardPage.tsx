@@ -1,25 +1,31 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useOutletContext } from "react-router";
-import { logOut, type Dashboard } from "../api/api";
+import { CalendarDays } from "lucide-react";
 
 export function DashboardPage() {
-    const dashboard = useOutletContext<Dashboard>();
-    const navigate = useNavigate();
-    const queryClient = useQueryClient();
-
-    async function handleLogout() {
-        const response = await logOut();
-        if (response.ok) {
-            // otherwise the next user would see the old "dashboard" from the cache
-            queryClient.clear();
-            navigate("/login", { replace: true });
-        }
-    }
+    const now = new Date();
+    const today = now.toLocaleDateString("en-GB", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+    });
+    const hour = now.getHours();
+    const greeting =
+        hour < 12
+            ? "Good morning"
+            : hour < 18
+              ? "Good afternoon"
+              : "Good evening";
 
     return (
-        <main className="card">
-            <h1>Hello {dashboard.email}</h1>
-            <button onClick={handleLogout}>Log out</button>
+        <main>
+            <p className="text-sm opacity-70">{today}</p>
+            <h1>{greeting}</h1>
+            <div className="mt-6 rounded-2xl border border-base-300 bg-base-100 p-10 text-center">
+                <CalendarDays className="mx-auto text-primary" size={40} />
+                <p className="mt-4 font-semibold">No appointments yet</p>
+                <p className="text-sm opacity-70">
+                    Your bookings for today will appear here.
+                </p>
+            </div>
         </main>
     );
 }
