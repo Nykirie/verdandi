@@ -15,6 +15,7 @@ import { SettingsPage } from "./pages/SettingsPage";
 import "@fontsource/manrope/400.css";
 import "@fontsource/manrope/600.css";
 import "@fontsource/cormorant-garamond/600.css";
+import { AuthLayout } from "./components/AuthLayout";
 
 // A 401 will not get better by retrying, so it is shown at once; other errors are retried twice.
 const queryClient = new QueryClient({
@@ -31,8 +32,10 @@ createRoot(document.getElementById("root")!).render(
         <QueryClientProvider client={queryClient}>
             <BrowserRouter basename="/app">
                 <Routes>
-                    <Route path="/login" element={<LoginPage />} />
-                    <Route path="/register" element={<RegisterPage />} />
+                    <Route element={<AuthLayout />}>
+                        <Route path="/login" element={<LoginPage />} />
+                        <Route path="/register" element={<RegisterPage />} />
+                    </Route>
                     <Route element={<RequireAuth />}>
                         <Route element={<Layout />}>
                             <Route path="/" element={<DashboardPage />} />

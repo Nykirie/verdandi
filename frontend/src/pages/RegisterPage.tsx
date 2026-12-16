@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { register } from "../api/api";
 import { useForm } from "react-hook-form";
 import { type RegisterForm, registerSchema } from "../api/schemas";
@@ -39,14 +39,16 @@ export function RegisterPage() {
     }
 
     return (
-        <main className="card w-full max-w-sm mx-auto mt-16">
-            <h1>Create account</h1>
+        <>
             <form onSubmit={handleSubmit(onSubmit)} noValidate>
-                <label htmlFor="email">Email</label>
+                <label htmlFor="email" className="text-sm font-semibold">
+                    Email
+                </label>
                 <input
                     id="email"
                     type="email"
                     autoComplete="email"
+                    className="input w-full"
                     {...field("email")}
                 />
                 {errors.email && (
@@ -55,11 +57,17 @@ export function RegisterPage() {
                     </p>
                 )}
 
-                <label htmlFor="password">Password</label>
+                <label
+                    htmlFor="password"
+                    className="mt-2 text-sm font-semibold"
+                >
+                    Password
+                </label>
                 <input
                     id="password"
                     type="password"
                     autoComplete="new-password"
+                    className="input w-full"
                     {...field("password")}
                 />
                 {errors.password && (
@@ -68,11 +76,17 @@ export function RegisterPage() {
                     </p>
                 )}
 
-                <label htmlFor="confirmPassword">Repeat password</label>
+                <label
+                    htmlFor="confirmPassword"
+                    className="mt-2 text-sm font-semibold"
+                >
+                    Repeat password
+                </label>
                 <input
                     id="confirmPassword"
                     type="password"
                     autoComplete="new-password"
+                    className="input w-full"
                     {...field("confirmPassword")}
                 />
                 {errors.confirmPassword && (
@@ -87,16 +101,14 @@ export function RegisterPage() {
                     </p>
                 )}
 
-                <button type="submit" disabled={isSubmitting}>
+                <button
+                    type="submit"
+                    className="btn btn-primary mt-4 w-full rounded-full"
+                    disabled={isSubmitting}
+                >
                     {isSubmitting ? "Creating…" : "Create account"}
                 </button>
             </form>
-            <p>
-                Already have an account?{" "}
-                <Link to="/login" className="link link-primary">
-                    Login
-                </Link>
-            </p>
-        </main>
+        </>
     );
 }

@@ -12,15 +12,22 @@
   --color-base-content: #2b2220;
   --color-primary: #a4553f;
   --color-primary-content: #ffffff;
-}
+  --radius-field: 0.5rem;
 
+}
+@layer base {
+  h1,
+  h2,
+  .brand {
+    font-family: "Cormorant Garamond", serif;
+    font-size: 2rem;
+    font-weight: 600;
+  }
+}
 
 :root {
   --bg: #f4ece6;
   --text: #2b2220;
-  --accent: #a4553f;
-  --border: #e6d7cd;
-  --card: #ffffff;
   --error: #b91c1c;
   --success: #15803d;
 }
@@ -38,51 +45,10 @@ body {
   color: var(--text);
 }
 
-.card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 24px;
-}
-
-form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-input,
-form button {
-  font: inherit;
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-}
-
-form button {
-  margin-top: 8px;
-  background: var(--accent);
-  border-color: var(--accent);
-  color: white;
-  cursor: pointer;
-}
-
-form button:disabled {
-  opacity: 0.6;
-}
-
 .error {
   color: var(--error);
 }
 
 .success {
   color: var(--success);
-}
-
-h1,
-h2,
-.brand {
-  font-family: "Cormorant Garamond", serif;
-  font-size: 2rem;
-  font-weight: 600;
 }

@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { logIn } from "../api/api";
 import { LoginForm, loginSchema } from "../api/schemas";
 import { useForm } from "react-hook-form";
@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 export function LoginPage() {
     const justRegistered = useLocation().state?.registered === true;
+
     const [formError, setFormError] = useState("");
     const {
         register: field,
@@ -37,17 +38,22 @@ export function LoginPage() {
     }
 
     return (
-        <main className="card w-full max-w-sm mx-auto mt-16">
-            <h1>Log in</h1>
+        <>
             {justRegistered && (
-                <p className="success">Account created. You can log in now.</p>
+                <p className="success mb-4">
+                    Account created. You can log in now.
+                </p>
             )}
             <form onSubmit={handleSubmit(onSubmit)} noValidate>
-                <label htmlFor="email">Email</label>
+                <label htmlFor="email" className="text-sm font-semibold">
+                    Email
+                </label>
                 <input
                     id="email"
                     type="email"
                     autoComplete="email"
+                    className="input w-full"
+                    placeholder="you@example.com"
                     {...field("email")}
                 />
                 {errors.email && (
@@ -56,11 +62,17 @@ export function LoginPage() {
                     </p>
                 )}
 
-                <label htmlFor="password">Password</label>
+                <label
+                    htmlFor="password"
+                    className="mt-2 text-sm font-semibold"
+                >
+                    Password
+                </label>
                 <input
                     id="password"
                     type="password"
                     autoComplete="current-password"
+                    className="input w-full"
                     {...field("password")}
                 />
                 {errors.password && (
@@ -75,16 +87,14 @@ export function LoginPage() {
                     </p>
                 )}
 
-                <button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? "Logging in…" : "Log in"}
+                <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="btn btn-primary mt-4 w-full rounded-full"
+                >
+                    {isSubmitting ? "Signing in…" : "Sign in"}
                 </button>
             </form>
-            <p>
-                No account?{" "}
-                <Link to="/register" className="link link-primary">
-                    Create one
-                </Link>
-            </p>
-        </main>
+        </>
     );
 }
