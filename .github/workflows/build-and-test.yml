@@ -40,11 +40,11 @@ jobs:
         run: ./mvnw -B -ntp clean test-compile
 
       - name: Unit tests
-        run: ./mvnw -B -ntp test
+        run: ./mvnw -B -ntp test -Dskip.installnodenpm -Dskip.npm
 
       # No clean here: it would delete the coverage collected by the unit tests
       - name: Integration tests and coverage report
-        run: ./mvnw -B -ntp verify -DskipUTs=true
+        run: ./mvnw -B -ntp verify -DskipUTs=true -Dskip.installnodenpm -Dskip.npm
 
       # Skipped when there is no token, for example on pull requests from forks
       - name: SonarQube Cloud analysis
