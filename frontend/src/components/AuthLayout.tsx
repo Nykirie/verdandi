@@ -24,13 +24,13 @@ const tabClass = ({ isActive }: { isActive: boolean }) =>
 
 export function AuthLayout() {
     return (
-        <div className="mx-auto grid min-h-screen max-w-6xl items-center gap-12 px-6 py-10 lg:grid-cols-2">
-            <section>
+        <div className="ap-6 mx-auto grid min-h-screen max-w-6xl content-start items-start px-6 py-10 lg:grid-cols-2 lg:gap-12 lg:pt-24">
+            <section className="text-center lg:text-left">
                 <p className="brand text-primary">Verdandi</p>
-                <h1 className="mt-6 text-5xl leading-tight">
+                <h1 className="mt-6 hidden text-5xl leading-tight lg:block">
                     Your bookings, calm and in one place.
                 </h1>
-                <ul className="mt-8 flex flex-col gap-5">
+                <ul className="mt-8 hidden flex-col gap-5 lg:flex">
                     {features.map(({ icon: Icon, title, text }) => (
                         <li key={title} className="flex items-center gap-4">
                             <span className="rounded-xl bg-base-300 p-3 text-primary">

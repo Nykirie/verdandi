@@ -103,7 +103,7 @@ export function RegisterPage() {
 
                 <button
                     type="submit"
-                    className="btn btn-primary mt-4 w-full rounded-full"
+                    className="btn mt-4 w-full rounded-full btn-primary"
                     disabled={isSubmitting}
                 >
                     {isSubmitting ? "Creating…" : "Create account"}

@@ -90,7 +90,7 @@ export function LoginPage() {
                 <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="btn btn-primary mt-4 w-full rounded-full"
+                    className="btn mt-4 w-full rounded-full btn-primary"
                 >
                     {isSubmitting ? "Signing in…" : "Sign in"}
                 </button>
