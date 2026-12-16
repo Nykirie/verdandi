@@ -1,3 +1,9 @@
+@import "tailwindcss";
+
+@plugin "daisyui" {
+  themes: light --default;
+}
+
 :root {
   --bg: #f6f4f1;
   --card: #ffffff;
@@ -15,17 +21,9 @@
 body {
   margin: 0;
   min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 16px;
   font-family: system-ui, sans-serif;
   background: var(--bg);
   color: var(--text);
-}
-
-#root {
-  width: 100%;
-  max-width: 360px;
 }
 
 .card {
