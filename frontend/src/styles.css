@@ -4,12 +4,23 @@
   themes: light --default;
 }
 
+@plugin "daisyui/theme" {
+  name: "light";
+  default: true;
+  --color-base-100: #fffcfa;
+  --color-base-300: #e6d7cd;
+  --color-base-content: #2b2220;
+  --color-primary: #a4553f;
+  --color-primary-content: #ffffff;
+}
+
+
 :root {
-  --bg: #f6f4f1;
+  --bg: #f4ece6;
+  --text: #2b2220;
+  --accent: #a4553f;
+  --border: #e6d7cd;
   --card: #ffffff;
-  --text: #1c1917;
-  --accent: #7c3a5b;
-  --border: #d6d3d1;
   --error: #b91c1c;
   --success: #15803d;
 }
@@ -57,10 +68,6 @@ button {
 
 button:disabled {
   opacity: 0.6;
-}
-
-a {
-  color: var(--accent);
 }
 
 .error {
