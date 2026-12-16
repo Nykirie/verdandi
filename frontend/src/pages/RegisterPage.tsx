@@ -4,6 +4,7 @@ import { register } from "../api/api";
 import { useForm } from "react-hook-form";
 import { type RegisterForm, registerSchema } from "../api/schemas";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { PasswordInput } from "../components/PasswordInput";
 
 export function RegisterPage() {
     const navigate = useNavigate();
@@ -40,7 +41,11 @@ export function RegisterPage() {
 
     return (
         <>
-            <form onSubmit={handleSubmit(onSubmit)} noValidate>
+            <form
+                className="flex flex-col gap-2"
+                onSubmit={handleSubmit(onSubmit)}
+                noValidate
+            >
                 <label htmlFor="email" className="text-sm font-semibold">
                     Email
                 </label>
@@ -48,7 +53,7 @@ export function RegisterPage() {
                     id="email"
                     type="email"
                     autoComplete="email"
-                    className="input w-full"
+                    className="input h-11 w-full border-base-300"
                     {...field("email")}
                 />
                 {errors.email && (
@@ -59,39 +64,18 @@ export function RegisterPage() {
 
                 <label
                     htmlFor="password"
-                    className="mt-2 text-sm font-semibold"
+                    className="mt-3 text-sm font-semibold"
                 >
                     Password
                 </label>
-                <input
+                <PasswordInput
                     id="password"
-                    type="password"
-                    autoComplete="new-password"
-                    className="input w-full"
+                    autoComplete="current-password"
                     {...field("password")}
                 />
                 {errors.password && (
                     <p className="error" role="alert">
                         {errors.password.message}
-                    </p>
-                )}
-
-                <label
-                    htmlFor="confirmPassword"
-                    className="mt-2 text-sm font-semibold"
-                >
-                    Repeat password
-                </label>
-                <input
-                    id="confirmPassword"
-                    type="password"
-                    autoComplete="new-password"
-                    className="input w-full"
-                    {...field("confirmPassword")}
-                />
-                {errors.confirmPassword && (
-                    <p className="error" role="alert">
-                        {errors.confirmPassword.message}
                     </p>
                 )}
 
@@ -103,7 +87,7 @@ export function RegisterPage() {
 
                 <button
                     type="submit"
-                    className="btn mt-4 w-full rounded-full btn-primary"
+                    className="btn mt-3 h-11 w-full rounded-full shadow-none btn-primary"
                     disabled={isSubmitting}
                 >
                     {isSubmitting ? "Creating…" : "Create account"}

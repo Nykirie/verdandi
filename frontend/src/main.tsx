@@ -12,9 +12,9 @@ import { Layout } from "./components/Layout";
 import { CalendarPage } from "./pages/CalendarPage";
 import { ServicesPage } from "./pages/ServicesPage";
 import { SettingsPage } from "./pages/SettingsPage";
-import "@fontsource/manrope/400.css";
-import "@fontsource/manrope/600.css";
-import "@fontsource/cormorant-garamond/600.css";
+import "@fontsource/nunito/400.css";
+import "@fontsource/nunito/600.css";
+import "@fontsource/nunito/700.css";
 import { AuthLayout } from "./components/AuthLayout";
 
 // A 401 will not get better by retrying, so it is shown at once; other errors are retried twice.

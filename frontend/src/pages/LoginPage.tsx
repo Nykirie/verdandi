@@ -5,6 +5,7 @@ import { logIn } from "../api/api";
 import { LoginForm, loginSchema } from "../api/schemas";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { PasswordInput } from "../components/PasswordInput";
 
 export function LoginPage() {
     const justRegistered = useLocation().state?.registered === true;
@@ -44,7 +45,11 @@ export function LoginPage() {
                     Account created. You can log in now.
                 </p>
             )}
-            <form onSubmit={handleSubmit(onSubmit)} noValidate>
+            <form
+                className="flex flex-col gap-2"
+                onSubmit={handleSubmit(onSubmit)}
+                noValidate
+            >
                 <label htmlFor="email" className="text-sm font-semibold">
                     Email
                 </label>
@@ -52,7 +57,7 @@ export function LoginPage() {
                     id="email"
                     type="email"
                     autoComplete="email"
-                    className="input w-full"
+                    className="input h-11 w-full border-base-300"
                     placeholder="you@example.com"
                     {...field("email")}
                 />
@@ -64,15 +69,13 @@ export function LoginPage() {
 
                 <label
                     htmlFor="password"
-                    className="mt-2 text-sm font-semibold"
+                    className="mt-3 text-sm font-semibold"
                 >
                     Password
                 </label>
-                <input
+                <PasswordInput
                     id="password"
-                    type="password"
                     autoComplete="current-password"
-                    className="input w-full"
                     {...field("password")}
                 />
                 {errors.password && (
@@ -90,7 +93,7 @@ export function LoginPage() {
                 <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="btn mt-4 w-full rounded-full btn-primary"
+                    className="btn mt-3 h-11 w-full rounded-full shadow-none btn-primary"
                 >
                     {isSubmitting ? "Signing in…" : "Sign in"}
                 </button>
