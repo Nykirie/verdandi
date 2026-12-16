@@ -1,8 +1,8 @@
 import {useState} from "react";
 import {Link, useNavigate} from "react-router";
-import {register} from "./api";
+import {register} from "../api/api";
 import {useForm} from "react-hook-form";
-import {type RegisterForm, registerSchema} from "./schemas";
+import {type RegisterForm, registerSchema} from "../api/schemas";
 import {zodResolver} from "@hookform/resolvers/zod";
 
 export function RegisterPage() {

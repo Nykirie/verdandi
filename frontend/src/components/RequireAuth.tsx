@@ -1,6 +1,6 @@
 import {useQuery} from "@tanstack/react-query";
 import {Navigate, Outlet} from "react-router";
-import {getMe, UnauthorizedError} from "./api";
+import {getMe, UnauthorizedError} from "../api/api";
 
 /** Lets a page through only when the server says the user is logged in. */
 export function RequireAuth() {

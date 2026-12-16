@@ -2,11 +2,11 @@ import {StrictMode} from "react";
 import {createRoot} from "react-dom/client";
 import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
 import {BrowserRouter, Navigate, Route, Routes} from "react-router";
-import {UnauthorizedError} from "./api";
-import {MePage} from "./MePage";
-import {LoginPage} from "./LoginPage";
-import {RegisterPage} from "./RegisterPage";
-import {RequireAuth} from "./RequireAuth";
+import {UnauthorizedError} from "./api/api";
+import {MePage} from "./pages/MePage";
+import {LoginPage} from "./pages/LoginPage";
+import {RegisterPage} from "./pages/RegisterPage";
+import {RequireAuth} from "./components/RequireAuth";
 import "./styles.css";
 
 // A 401 will not get better by retrying, so it is shown at once; other errors are retried twice.

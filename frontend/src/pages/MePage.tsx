@@ -1,6 +1,6 @@
 import {useQueryClient} from "@tanstack/react-query";
 import {useNavigate, useOutletContext} from "react-router";
-import {logOut, type Me} from "./api";
+import {logOut, type Me} from "../api/api";
 
 export function MePage() {
     const me = useOutletContext<Me>();
