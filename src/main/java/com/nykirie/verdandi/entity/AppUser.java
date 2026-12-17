@@ -32,7 +32,7 @@ public class AppUser {
     private Long version;
 
     @Id
-    @UuidGenerator
+    @UuidGenerator(style = UuidGenerator.Style.TIME)
     private UUID id;
 
     @Column(unique = true,

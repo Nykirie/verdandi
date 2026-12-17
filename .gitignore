@@ -43,3 +43,4 @@ logs/
 .env
 application-local.properties
 application-local.yml
+/.claude/
