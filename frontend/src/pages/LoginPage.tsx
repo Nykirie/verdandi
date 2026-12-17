@@ -1,56 +1,103 @@
-import {useQueryClient} from "@tanstack/react-query";
-import {useState} from "react";
-import {Link, useLocation, useNavigate} from "react-router";
-import {logIn} from "../api/api";
-import {LoginForm, loginSchema} from "../api/schemas";
-import {useForm} from "react-hook-form";
-import {zodResolver} from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useLocation, useNavigate } from "react-router";
+import { logIn } from "../api/api";
+import { LoginForm, loginSchema } from "../api/schemas";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { PasswordInput } from "../components/PasswordInput";
 
 export function LoginPage() {
-  const justRegistered = useLocation().state?.registered === true;
+    const justRegistered = useLocation().state?.registered === true;
+
     const [formError, setFormError] = useState("");
-    const {register: field, handleSubmit, formState: {errors, isSubmitting}} =
-        useForm<LoginForm>({resolver: zodResolver(loginSchema)});
+    const {
+        register: field,
+        handleSubmit,
+        formState: { errors, isSubmitting },
+    } = useForm<LoginForm>({ resolver: zodResolver(loginSchema) });
     const navigate = useNavigate();
-  const queryClient = useQueryClient();
+    const queryClient = useQueryClient();
 
     async function onSubmit(values: LoginForm) {
         setFormError("");
 
         try {
             const response = await logIn(values.email, values.password);
-      if (response.ok) {
-          // forget the failed "dashboard" answer from before the login
-          queryClient.clear();
-          navigate("/", {replace: true});
-      } else if (response.status === 401) {
-          setFormError("Wrong email or password.");
-      } else {
-          setFormError("Something went wrong. Please try again.");
-      }
-    } catch {
+            if (response.ok) {
+                // forget the failed "dashboard" answer from before the login
+                queryClient.clear();
+                navigate("/", { replace: true });
+            } else if (response.status === 401) {
+                setFormError("Wrong email or password.");
+            } else {
+                setFormError("Something went wrong. Please try again.");
+            }
+        } catch {
             setFormError("Cannot reach the server.");
         }
     }
 
-  return (
-    <main className="card">
-      <h1>Log in</h1>
-      {justRegistered && <p className="success">Account created. You can log in now.</p>}
-        <form onSubmit={handleSubmit(onSubmit)} noValidate>
-        <label htmlFor="email">Email</label>
-            <input id="email" type="email" autoComplete="email" {...field("email")} />
-            {errors.email && <p className="error" role="alert">{errors.email.message}</p>}
+    return (
+        <>
+            {justRegistered && (
+                <p className="success mb-4">
+                    Account created. You can log in now.
+                </p>
+            )}
+            <form
+                className="flex flex-col gap-2"
+                onSubmit={handleSubmit(onSubmit)}
+                noValidate
+            >
+                <label htmlFor="email" className="text-sm font-semibold">
+                    Email
+                </label>
+                <input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    className="input h-11 w-full border-base-300"
+                    placeholder="you@example.com"
+                    {...field("email")}
+                />
+                {errors.email && (
+                    <p className="error" role="alert">
+                        {errors.email.message}
+                    </p>
+                )}
 
-        <label htmlFor="password">Password</label>
-            <input id="password" type="password" autoComplete="current-password" {...field("password")} />
-            {errors.password && <p className="error" role="alert">{errors.password.message}</p>}
+                <label
+                    htmlFor="password"
+                    className="mt-3 text-sm font-semibold"
+                >
+                    Password
+                </label>
+                <PasswordInput
+                    id="password"
+                    autoComplete="current-password"
+                    {...field("password")}
+                />
+                {errors.password && (
+                    <p className="error" role="alert">
+                        {errors.password.message}
+                    </p>
+                )}
 
-            {formError && <p className="error" role="alert">{formError}</p>}
+                {formError && (
+                    <p className="error" role="alert">
+                        {formError}
+                    </p>
+                )}
 
-            <button type="submit" disabled={isSubmitting}>{isSubmitting ? "Logging in…" : "Log in"}</button>
-      </form>
-      <p>No account? <Link to="/register">Create one</Link></p>
-    </main>
-  );
+                <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="btn mt-3 h-11 w-full rounded-full shadow-none btn-primary"
+                >
+                    {isSubmitting ? "Signing in…" : "Sign in"}
+                </button>
+            </form>
+        </>
+    );
 }
