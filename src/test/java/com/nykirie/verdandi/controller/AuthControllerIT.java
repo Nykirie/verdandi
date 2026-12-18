@@ -51,7 +51,7 @@ class AuthControllerIT extends AbstractPostgresTest {
 
     @Test
     void registersNewUser() throws Exception {
-        register("ana@example.com", PASSWORD).andExpect(status().isOk());
+        register("ana@example.com", PASSWORD).andExpect(status().isCreated());
     }
 
     @Test
