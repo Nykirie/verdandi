@@ -6,7 +6,8 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 public final class Slugify {
-    private static final int MAX_LENGTH = 45;
+    /** The database allows 50 characters; the rest is room for a "-2", "-3" ... number. */
+    static final int MAX_LENGTH = 45;
     private static final Pattern ACCENT_MARKS = Pattern.compile("\\p{M}");
     private static final Pattern NOT_ALLOWED = Pattern.compile("[^a-z0-9]+");
     private static final Pattern EDGE_DASHES = Pattern.compile("^-+|-+$");
@@ -28,6 +29,10 @@ public final class Slugify {
     }
 
     public static String slugify(String studioName) {
+        return slugify(studioName, MAX_LENGTH);
+    }
+
+    public static String slugify(String studioName, int maxLength) {
         String lowerCaseName = studioName.toLowerCase(Locale.ROOT);
         String slugged = transliterate(IA_AT_WORD_END.matcher(lowerCaseName).replaceAll("ia"));
 
@@ -35,7 +40,7 @@ public final class Slugify {
         String dashed = NOT_ALLOWED.matcher(plain).replaceAll("-");
         String slug = EDGE_DASHES.matcher(dashed).replaceAll("");
 
-        return truncate(slug);
+        return truncate(slug, maxLength);
     }
 
     private static String transliterate(String studioName) {
@@ -46,10 +51,10 @@ public final class Slugify {
         return slugResult.toString();
     }
 
-    private static String truncate(String slug) {
-        if (slug.length() <= MAX_LENGTH) {
+    private static String truncate(String slug, int maxLength) {
+        if (slug.length() <= maxLength) {
             return slug;
         }
-        return EDGE_DASHES.matcher(slug.substring(0, MAX_LENGTH)).replaceAll("");
+        return EDGE_DASHES.matcher(slug.substring(0, maxLength)).replaceAll("");
     }
 }

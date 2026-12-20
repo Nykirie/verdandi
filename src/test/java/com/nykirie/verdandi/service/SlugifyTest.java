@@ -1,5 +1,6 @@
 package com.nykirie.verdandi.service;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -58,5 +59,10 @@ class SlugifyTest {
         String slug = Slugify.slugify((letter + "-").repeat(60));
 
         assertThat(slug).hasSizeLessThanOrEqualTo(45).doesNotEndWith("-");
+    }
+
+    @Test
+    void slugify_whenMaxLengthIsGiven_cutsThereWithoutADashAtTheEnd() {
+        assertThat(Slugify.slugify("Мария Иванова", 6)).isEqualTo("maria");
     }
 }

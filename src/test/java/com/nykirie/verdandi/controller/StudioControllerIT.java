@@ -109,7 +109,7 @@ class StudioControllerIT extends AbstractPostgresTest {
         LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
 
         mockMvc.perform(post(STUDIOS_URL).session(ana.session()).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("{\"studioName\":\"Мария Ногти\"}"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"studioName\":\"Мария Ногти\",\"personalName\":false}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.fieldErrors[0].field").value("professionId"));
     }
@@ -163,6 +163,27 @@ class StudioControllerIT extends AbstractPostgresTest {
     }
 
     @Test
+    void createStudio_whenNameIsPersonal_addsTheProfessionCodeToTheSlug() throws Exception {
+        LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
+        Profession nails = professionRepository.findByCode("NAILS").orElseThrow();
+
+        createPersonalStudio(ana, "Мария Иванова", nails.getId())
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.name").value("Мария Иванова"))
+            .andExpect(jsonPath("$.slug").value("maria-ivanova-nails"));
+    }
+
+    @Test
+    void createStudio_whenNameIsPersonalAndProfessionIsOther_addsNothingToTheSlug() throws Exception {
+        LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
+        Profession other = professionRepository.findByCode("OTHER").orElseThrow();
+
+        createPersonalStudio(ana, "Мария Иванова", other.getId())
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.slug").value("maria-ivanova"));
+    }
+
+    @Test
     void getAllStudios_whenNotLoggedIn_returns401() throws Exception {
         mockMvc.perform(get(STUDIOS_URL))
             .andExpect(status().isUnauthorized())
@@ -193,12 +214,22 @@ class StudioControllerIT extends AbstractPostgresTest {
             .andExpect(jsonPath("$").isEmpty());
     }
 
+    private ResultActions createPersonalStudio(LoggedInUser user, String name, UUID professionId) throws Exception {
+        return mockMvc.perform(post(STUDIOS_URL).session(user.session()).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(body(name, professionId, true)));
+    }
+
     private ResultActions createStudio(LoggedInUser user, String name, UUID professionId) throws Exception {
         return mockMvc.perform(post(STUDIOS_URL).session(user.session()).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(body(name, professionId)));
     }
 
+    private static String body(String name, UUID professionId, boolean personalName) {
+        return "{\"studioName\":\"%s\",\"professionId\":\"%s\",\"personalName\":%s}"
+            .formatted(name, professionId, personalName);
+    }
+
     private static String body(String name, UUID professionId) {
-        return "{\"studioName\":\"%s\",\"professionId\":\"%s\"}".formatted(name, professionId);
+        return body(name, professionId, false);
     }
 }

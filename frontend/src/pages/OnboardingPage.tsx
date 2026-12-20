@@ -26,8 +26,13 @@ export function OnboardingPage() {
         register: field,
         handleSubmit,
         setError,
+        watch,
         formState: { errors, isSubmitting },
-    } = useForm<OnboardingForm>({ resolver: zodResolver(onboardingSchema) });
+    } = useForm<OnboardingForm>({
+        resolver: zodResolver(onboardingSchema),
+        defaultValues: { nameKind: "studio" },
+    });
+    const isPersonal = watch("nameKind") === "personal";
 
     // A user who already has a studio has nothing to set up here.
     if (studios && studios.length > 0) return <Navigate to="/" replace />;
@@ -45,6 +50,7 @@ export function OnboardingPage() {
             const response = await createStudio(
                 values.studioName,
                 values.professionId,
+                values.nameKind === "personal",
             );
             if (response.ok) {
                 await queryClient.invalidateQueries({ queryKey: ["studios"] });
@@ -90,13 +96,34 @@ export function OnboardingPage() {
                 onSubmit={handleSubmit(onSubmit)}
                 noValidate
             >
+                <div
+                    className="join mb-2 w-full"
+                    role="radiogroup"
+                    aria-label="What is the page called after?"
+                >
+                    <input
+                        type="radio"
+                        value="studio"
+                        aria-label="Studio name"
+                        className="btn join-item flex-1 shadow-none"
+                        {...field("nameKind")}
+                    />
+                    <input
+                        type="radio"
+                        value="personal"
+                        aria-label="My own name"
+                        className="btn join-item flex-1 shadow-none"
+                        {...field("nameKind")}
+                    />
+                </div>
+
                 <label htmlFor="studioName" className="text-sm font-semibold">
-                    Studio name
+                    {isPersonal ? "Your name" : "Studio name"}
                 </label>
                 <input
                     id="studioName"
                     type="text"
-                    autoComplete="organization"
+                    autoComplete={isPersonal ? "name" : "organization"}
                     className="input h-11 w-full border-base-300"
                     {...field("studioName")}
                 />

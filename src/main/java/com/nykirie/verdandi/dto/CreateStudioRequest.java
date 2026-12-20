@@ -8,5 +8,6 @@ import java.util.UUID;
 
 public record CreateStudioRequest(
     @NotBlank @Size(max = 100) String studioName,
-    @NotNull UUID professionId) {
+    @NotNull UUID professionId,
+    boolean personalName) {
 }

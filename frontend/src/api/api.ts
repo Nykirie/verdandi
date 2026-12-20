@@ -64,6 +64,7 @@ export async function getDashboard(): Promise<Dashboard> {
 
 export type Profession = {
     professionId: string;
+    code: string;
     name: string;
     isActive: boolean;
 };
@@ -93,10 +94,11 @@ export async function getStudios(): Promise<Studio[]> {
 export function createStudio(
     studioName: string,
     professionId: string,
+    personalName: boolean,
 ): Promise<Response> {
     return post(
         "/api/v1/studios",
-        JSON.stringify({ studioName, professionId }),
+        JSON.stringify({ studioName, professionId, personalName }),
         "application/json",
     );
 }

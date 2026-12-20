@@ -31,7 +31,9 @@ public class StudioService {
         if (repository.existsByOwnerId(ownerId)) {
             throw new StudioLimitException("Studio limit reached.");
         }
-        String generatedSlug = slugGenerator.generateSlug(request.studioName());
+        String generatedSlug = request.personalName()
+            ? slugGenerator.generatePersonalSlug(request.studioName(), professionResponse.code())
+            : slugGenerator.generateSlug(request.studioName());
 
         Studio saved = repository.save(new Studio(ownerId, professionResponse.professionId(), generatedSlug, request.studioName()));
 

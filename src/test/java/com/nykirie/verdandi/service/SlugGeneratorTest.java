@@ -74,4 +74,44 @@ class SlugGeneratorTest {
 
         assertThat(slugGenerator.generateSlug("!!!")).isEqualTo("studio-2");
     }
+
+    @Test
+    void generatePersonalSlug_addsTheProfessionCodeToTheName() {
+        assertThat(slugGenerator.generatePersonalSlug("Мария Иванова", "NAILS")).isEqualTo("maria-ivanova-nails");
+    }
+
+    @Test
+    void generatePersonalSlug_whenProfessionIsOther_addsNothing() {
+        assertThat(slugGenerator.generatePersonalSlug("Мария Иванова", "OTHER")).isEqualTo("maria-ivanova");
+    }
+
+    @Test
+    void generatePersonalSlug_whenCodeHasAnUnderscore_writesItAsADash() {
+        assertThat(slugGenerator.generatePersonalSlug("Ана", "HAIR_STYLIST")).isEqualTo("ana-hair-stylist");
+    }
+
+    @Test
+    void generatePersonalSlug_whenNameIsLong_shortensTheNameAndKeepsTheProfession() {
+        String slug = slugGenerator.generatePersonalSlug("а".repeat(60), "MASSAGE");
+
+        assertThat(slug).endsWith("-massage").hasSize(45);
+    }
+
+    @Test
+    void generatePersonalSlug_whenSlugIsTaken_addsNumberTwoAfterTheProfession() {
+        when(studioRepository.existsBySlug("maria-ivanova-nails")).thenReturn(true);
+
+        assertThat(slugGenerator.generatePersonalSlug("Мария Иванова", "NAILS")).isEqualTo("maria-ivanova-nails-2");
+    }
+
+    @Test
+    void generatePersonalSlug_whenNameHasNoLetters_usesTheDefaultNameWithTheProfession() {
+        assertThat(slugGenerator.generatePersonalSlug("!!!", "NAILS")).isEqualTo("studio-nails");
+    }
+
+    @Test
+    void generatePersonalSlug_whenNameIsReservedAndProfessionIsOther_throws() {
+        assertThatThrownBy(() -> slugGenerator.generatePersonalSlug("Admin", "OTHER"))
+            .isInstanceOf(SlugIsReservedException.class);
+    }
 }

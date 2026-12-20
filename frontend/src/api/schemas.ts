@@ -22,5 +22,6 @@ export const onboardingSchema = z.object({
         .min(1, "Enter a name.")
         .max(100, "At most 100 characters."),
     professionId: z.string().min(1, "Choose a profession."),
+    nameKind: z.enum(["studio", "personal"]),
 });
 export type OnboardingForm = z.infer<typeof onboardingSchema>;
