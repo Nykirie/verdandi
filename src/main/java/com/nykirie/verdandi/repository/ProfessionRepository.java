@@ -11,7 +11,9 @@ import java.util.UUID;
 @Repository
 public interface ProfessionRepository extends JpaRepository<Profession, UUID> {
 
-    List<Profession> findAllByActiveTrueOrderBySortOrder();
+    List<Profession> findAllByActiveTrue();
+
+    Optional<Profession> findByIdAndActiveTrue(UUID id);
 
     Optional<Profession> findByCode(String code);
 }

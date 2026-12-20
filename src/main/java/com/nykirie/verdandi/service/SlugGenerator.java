@@ -18,7 +18,7 @@ public class SlugGenerator {
         String base = Slugify.slugify(name);
 
         if (ReservedSlugs.isReserved(base)) {
-            log.warn("Slug: {} is reserved", base);
+            log.debug("Slug: {} is reserved", base);
             throw new SlugIsReservedException("This slug name is reserved and can't be used.");
         }
 

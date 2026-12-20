@@ -35,25 +35,14 @@ public class Profession {
 
     @Setter
     @Column(nullable = false)
-    private String nameBg;
-
-    @Setter
-    @Column(nullable = false)
-    private String nameEn;
-
+    private String name;
     @Setter
     @Column(nullable = false)
     private boolean active;
 
-    @Setter
-    @Column(nullable = false)
-    private int sortOrder;
-
-    public Profession(String code, String nameBg, String nameEn, int sortOrder) {
+    public Profession(String code, String name) {
         this.code = code;
-        this.nameBg = nameBg;
-        this.nameEn = nameEn;
-        this.sortOrder = sortOrder;
+        this.name = name;
         this.active = true;
     }
 

@@ -55,7 +55,7 @@ public class Studio {
     @LastModifiedBy
     private String lastModifiedBy;
 
-    public Studio(String slug, UUID ownerId, String name, UUID professionId) {
+    public Studio(UUID ownerId, UUID professionId, String slug, String name) {
         this.slug = slug;
         this.ownerId = ownerId;
         this.name = name;

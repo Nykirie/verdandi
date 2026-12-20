@@ -24,24 +24,24 @@ class ProfessionRepositoryIT extends AbstractPostgresTest {
     private ProfessionRepository professionRepository;
 
     @Test
-    void findAllByActiveTrueOrderBySortOrder_skipsHiddenAndSortsBySortOrder() {
+    void findAllByActiveTrue_skipsHiddenProfessions() {
         String prefix = newPrefix();
-        professionRepository.save(new Profession(prefix + "_SECOND", "Второ", "Second", 1001));
-        professionRepository.save(new Profession(prefix + "_FIRST", "Първо", "First", 1000));
-        Profession hidden = new Profession(prefix + "_HIDDEN", "Скрито", "Hidden", 1002);
+        professionRepository.save(new Profession(prefix + "_SECOND", "Second"));
+        professionRepository.save(new Profession(prefix + "_FIRST", "First"));
+        Profession hidden = new Profession(prefix + "_HIDDEN", "Hidden");
         hidden.setActive(false);
         professionRepository.saveAndFlush(hidden);
 
-        assertThat(professionRepository.findAllByActiveTrueOrderBySortOrder())
+        assertThat(professionRepository.findAllByActiveTrue())
             .extracting(Profession::getCode)
             .filteredOn(code -> code.startsWith(prefix))
-            .containsExactly(prefix + "_FIRST", prefix + "_SECOND");
+            .containsExactlyInAnyOrder(prefix + "_FIRST", prefix + "_SECOND");
     }
 
     @Test
     void findByCode_whenCodeExists_returnsProfession() {
         String code = newPrefix() + "_NAILS";
-        professionRepository.saveAndFlush(new Profession(code, "Маникюр", "Nails", 1000));
+        professionRepository.saveAndFlush(new Profession(code, "Nails"));
 
         assertThat(professionRepository.findByCode(code)).isPresent();
         assertThat(professionRepository.findByCode(code + "_X")).isEmpty();
@@ -50,15 +50,15 @@ class ProfessionRepositoryIT extends AbstractPostgresTest {
     @Test
     void save_whenCodeIsAlreadyTaken_throwsDataIntegrityViolation() {
         String code = newPrefix() + "_NAILS";
-        professionRepository.saveAndFlush(new Profession(code, "Маникюр", "Nails", 1000));
+        professionRepository.saveAndFlush(new Profession(code, "Nails"));
 
-        assertThatThrownBy(() -> professionRepository.saveAndFlush(new Profession(code, "Друго", "Other", 1001)))
+        assertThatThrownBy(() -> professionRepository.saveAndFlush(new Profession(code, "Other")))
             .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void save_whenCodeHasLowercaseLetters_throwsDataIntegrityViolation() {
-        assertThatThrownBy(() -> professionRepository.saveAndFlush(new Profession("nails", "Маникюр", "Nails", 1000)))
+        assertThatThrownBy(() -> professionRepository.saveAndFlush(new Profession("nails", "Nails")))
             .isInstanceOf(DataIntegrityViolationException.class);
     }
 

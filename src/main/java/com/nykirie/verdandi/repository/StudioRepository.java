@@ -12,6 +12,9 @@ public interface StudioRepository extends JpaRepository<Studio, UUID> {
 
     boolean existsBySlug(String slug);
 
+    boolean existsByOwnerId(UUID ownerId);
+
     List<Studio> findAllByOwnerId(UUID ownerId);
+
 
 }

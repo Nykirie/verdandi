@@ -38,16 +38,16 @@ class StudioRepositoryIT extends AbstractPostgresTest {
     @BeforeEach
     void createProfession() {
         String code = "TEST_" + UUID.randomUUID().toString().replace("-", "").toUpperCase();
-        profession = professionRepository.saveAndFlush(new Profession(code, "Тест", "Test", 1000));
+        profession = professionRepository.saveAndFlush(new Profession(code, "Test"));
     }
 
     @Test
     void findAllByOwnerId_whenOwnerHasTwoStudios_returnsOnlyHisStudios() {
         UUID owner = createOwner();
         UUID otherOwner = createOwner();
-        studioRepository.save(new Studio("maria-nails", owner, "Maria Nails", profession.getId()));
-        studioRepository.save(new Studio("maria-hair", owner, "Maria Hair", profession.getId()));
-        studioRepository.saveAndFlush(new Studio("ana-massage", otherOwner, "Ana Massage", profession.getId()));
+        studioRepository.save(new Studio(owner, profession.getId(), "maria-nails", "Maria Nails"));
+        studioRepository.save(new Studio(owner, profession.getId(), "maria-hair", "Maria Hair"));
+        studioRepository.saveAndFlush(new Studio(otherOwner, profession.getId(), "ana-massage", "Ana Massage"));
 
         assertThat(studioRepository.findAllByOwnerId(owner))
             .extracting(Studio::getSlug)
@@ -56,7 +56,7 @@ class StudioRepositoryIT extends AbstractPostgresTest {
 
     @Test
     void existsBySlug_returnsTrueOnlyForExistingSlug() {
-        studioRepository.saveAndFlush(new Studio("maria-nails", createOwner(), "Maria Nails", profession.getId()));
+        studioRepository.saveAndFlush(new Studio(createOwner(), profession.getId(), "maria-nails", "Maria Nails"));
 
         assertThat(studioRepository.existsBySlug("maria-nails")).isTrue();
         assertThat(studioRepository.existsBySlug("other-studio")).isFalse();
@@ -64,30 +64,30 @@ class StudioRepositoryIT extends AbstractPostgresTest {
 
     @Test
     void save_whenSlugIsAlreadyTaken_throwsDataIntegrityViolation() {
-        studioRepository.saveAndFlush(new Studio("maria-nails", createOwner(), "Maria Nails", profession.getId()));
+        studioRepository.saveAndFlush(new Studio(createOwner(), profession.getId(), "maria-nails", "Maria Nails"));
 
         assertThatThrownBy(() -> studioRepository.saveAndFlush(
-            new Studio("maria-nails", createOwner(), "Another Studio", profession.getId())))
+            new Studio(createOwner(), profession.getId(), "maria-nails", "Another Studio")))
             .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void save_whenSlugHasInvalidFormat_throwsDataIntegrityViolation() {
         assertThatThrownBy(() -> studioRepository.saveAndFlush(
-            new Studio("Maria Nails", createOwner(), "Maria Nails", profession.getId())))
+            new Studio(createOwner(), profession.getId(), "Maria Nails", "Maria Nails")))
             .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void save_whenProfessionDoesNotExist_throwsDataIntegrityViolation() {
         assertThatThrownBy(() -> studioRepository.saveAndFlush(
-            new Studio("maria-nails", createOwner(), "Maria Nails", UUID.randomUUID())))
+            new Studio(createOwner(), UUID.randomUUID(), "maria-nails", "Maria Nails")))
             .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void deleteProfession_whenAStudioUsesIt_throwsDataIntegrityViolation() {
-        studioRepository.saveAndFlush(new Studio("maria-nails", createOwner(), "Maria Nails", profession.getId()));
+        studioRepository.saveAndFlush(new Studio(createOwner(), profession.getId(), "maria-nails", "Maria Nails"));
 
         assertThatThrownBy(() -> {
             professionRepository.delete(profession);
