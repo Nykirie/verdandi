@@ -1,0 +1,134 @@
+package com.nykirie.verdandi.service;
+
+import com.nykirie.verdandi.dto.CreateStudioRequest;
+import com.nykirie.verdandi.dto.ProfessionResponse;
+import com.nykirie.verdandi.dto.StudioResponse;
+import com.nykirie.verdandi.entity.Studio;
+import com.nykirie.verdandi.exception.InvalidProfessionException;
+import com.nykirie.verdandi.exception.SlugIsReservedException;
+import com.nykirie.verdandi.exception.StudioLimitException;
+import com.nykirie.verdandi.repository.StudioRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class StudioServiceTest {
+
+    private static final UUID OWNER_ID = UUID.randomUUID();
+    private static final UUID PROFESSION_ID = UUID.randomUUID();
+    private static final String NAME = "Мария Ногти";
+    private static final String SLUG = "maria-nogti";
+
+    @Mock
+    private StudioRepository studioRepository;
+    @Mock
+    private SlugGenerator slugGenerator;
+    @Mock
+    private ProfessionService professionService;
+
+    @InjectMocks
+    private StudioService studioService;
+
+    @Test
+    void createStudio_savesTheStudioWithTheOwnerTheProfessionTheNameAndTheGeneratedSlug() {
+        givenActiveProfession();
+        when(studioRepository.existsByOwnerId(OWNER_ID)).thenReturn(false);
+        when(slugGenerator.generateSlug(NAME)).thenReturn(SLUG);
+        when(studioRepository.save(any(Studio.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        StudioResponse response = studioService.createStudio(OWNER_ID, new CreateStudioRequest(NAME, PROFESSION_ID, false));
+
+        ArgumentCaptor<Studio> saved = ArgumentCaptor.forClass(Studio.class);
+        verify(studioRepository).save(saved.capture());
+        assertThat(saved.getValue().getOwnerId()).isEqualTo(OWNER_ID);
+        assertThat(saved.getValue().getProfessionId()).isEqualTo(PROFESSION_ID);
+        assertThat(saved.getValue().getName()).isEqualTo(NAME);
+        assertThat(saved.getValue().getSlug()).isEqualTo(SLUG);
+        assertThat(response.name()).isEqualTo(NAME);
+        assertThat(response.slug()).isEqualTo(SLUG);
+    }
+
+    @Test
+    void createStudio_whenNameIsPersonal_buildsTheSlugFromTheNameAndTheProfessionCode() {
+        givenActiveProfession();
+        when(slugGenerator.generatePersonalSlug("Мария Иванова", "NAILS")).thenReturn("maria-ivanova-nails");
+        when(studioRepository.save(any(Studio.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        StudioResponse response = studioService.createStudio(OWNER_ID,
+            new CreateStudioRequest("Мария Иванова", PROFESSION_ID, true));
+
+        assertThat(response.slug()).isEqualTo("maria-ivanova-nails");
+        assertThat(response.name()).isEqualTo("Мария Иванова");
+        verify(slugGenerator, never()).generateSlug(any());
+    }
+
+    @Test
+    void createStudio_whenOwnerAlreadyHasAStudio_throwsAndSavesNothing() {
+        givenActiveProfession();
+        when(studioRepository.existsByOwnerId(OWNER_ID)).thenReturn(true);
+
+        assertThatThrownBy(() -> studioService.createStudio(OWNER_ID, new CreateStudioRequest(NAME, PROFESSION_ID, false)))
+            .isInstanceOf(StudioLimitException.class);
+
+        verify(studioRepository, never()).save(any());
+    }
+
+    @Test
+    void createStudio_whenProfessionIsNotActive_throwsAndSavesNothing() {
+        when(professionService.getActiveProfessionById(PROFESSION_ID))
+            .thenThrow(new InvalidProfessionException("not active"));
+
+        assertThatThrownBy(() -> studioService.createStudio(OWNER_ID, new CreateStudioRequest(NAME, PROFESSION_ID, false)))
+            .isInstanceOf(InvalidProfessionException.class);
+
+        verify(studioRepository, never()).save(any());
+    }
+
+    @Test
+    void createStudio_whenSlugIsReserved_throwsAndSavesNothing() {
+        givenActiveProfession();
+        when(slugGenerator.generateSlug("Admin")).thenThrow(new SlugIsReservedException("reserved"));
+
+        assertThatThrownBy(() -> studioService.createStudio(OWNER_ID, new CreateStudioRequest("Admin", PROFESSION_ID, false)))
+            .isInstanceOf(SlugIsReservedException.class);
+
+        verify(studioRepository, never()).save(any());
+    }
+
+    @Test
+    void getAllStudios_returnsTheStudiosOfTheOwnerOnly() {
+        Studio studio = new Studio(OWNER_ID, PROFESSION_ID, SLUG, NAME);
+        when(studioRepository.findAllByOwnerId(OWNER_ID)).thenReturn(List.of(studio));
+
+        assertThat(studioService.getAllStudios(OWNER_ID))
+            .extracting(StudioResponse::slug, StudioResponse::name)
+            .containsExactly(tuple(SLUG, NAME));
+    }
+
+    @Test
+    void getAllStudios_whenOwnerHasNone_returnsAnEmptyList() {
+        when(studioRepository.findAllByOwnerId(OWNER_ID)).thenReturn(List.of());
+
+        assertThat(studioService.getAllStudios(OWNER_ID)).isEmpty();
+    }
+
+    private void givenActiveProfession() {
+        when(professionService.getActiveProfessionById(PROFESSION_ID))
+            .thenReturn(new ProfessionResponse(PROFESSION_ID, "NAILS", "Nails technician", true));
+    }
+}

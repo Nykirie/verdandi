@@ -17,6 +17,7 @@ import "@fontsource/nunito/600.css";
 import "@fontsource/nunito/700.css";
 import { AuthLayout } from "./components/AuthLayout";
 import { OnboardingPage } from "./pages/OnboardingPage";
+import { VerifyEmailPage } from "./pages/VerifyEmailPage";
 import { RequireStudio } from "./components/RequireStudio";
 
 // A 401 will not get better by retrying, so it is shown at once; other errors are retried twice.
@@ -39,6 +40,10 @@ createRoot(document.getElementById("root")!).render(
                         <Route path="/register" element={<RegisterPage />} />
                     </Route>
                     <Route element={<RequireAuth />}>
+                        <Route
+                            path="/verify-email"
+                            element={<VerifyEmailPage />}
+                        />
                         <Route
                             path="/onboarding"
                             element={<OnboardingPage />}
