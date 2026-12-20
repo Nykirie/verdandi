@@ -61,3 +61,42 @@ export async function getDashboard(): Promise<Dashboard> {
     if (!response.ok) throw new Error("Something went wrong.");
     return response.json();
 }
+
+export type Profession = {
+    professionId: string;
+    name: string;
+    isActive: boolean;
+};
+
+export async function getProfessions(): Promise<Profession[]> {
+    const response = await fetch("/api/v1/professions");
+    if (response.status === 401) throw new UnauthorizedError();
+    if (!response.ok) throw new Error("Something went wrong.");
+    return response.json();
+}
+
+export type Studio = {
+    studioId: string;
+    ownerId: string;
+    professionId: string;
+    slug: string;
+    name: string;
+};
+
+export async function getStudios(): Promise<Studio[]> {
+    const response = await fetch("/api/v1/studios");
+    if (response.status === 401) throw new UnauthorizedError();
+    if (!response.ok) throw new Error("Something went wrong.");
+    return response.json();
+}
+
+export function createStudio(
+    studioName: string,
+    professionId: string,
+): Promise<Response> {
+    return post(
+        "/api/v1/studios",
+        JSON.stringify({ studioName, professionId }),
+        "application/json",
+    );
+}
