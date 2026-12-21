@@ -111,20 +111,20 @@ class StudioServiceTest {
     }
 
     @Test
-    void getAllStudios_returnsTheStudiosOfTheOwnerOnly() {
+    void getAllStudios_returnsTheStudiosForOwnerOfTheOwnerOnly() {
         Studio studio = new Studio(OWNER_ID, PROFESSION_ID, SLUG, NAME);
         when(studioRepository.findAllByOwnerId(OWNER_ID)).thenReturn(List.of(studio));
 
-        assertThat(studioService.getAllStudios(OWNER_ID))
+        assertThat(studioService.getAllStudiosForOwner(OWNER_ID))
             .extracting(StudioResponse::slug, StudioResponse::name)
             .containsExactly(tuple(SLUG, NAME));
     }
 
     @Test
-    void getAllStudios_whenOwnerHasNone_returnsAnEmptyList() {
+    void getAllStudios_ForOwner_whenOwnerHasNone_returnsAnEmptyList() {
         when(studioRepository.findAllByOwnerId(OWNER_ID)).thenReturn(List.of());
 
-        assertThat(studioService.getAllStudios(OWNER_ID)).isEmpty();
+        assertThat(studioService.getAllStudiosForOwner(OWNER_ID)).isEmpty();
     }
 
     private void givenActiveProfession() {

@@ -21,7 +21,7 @@ public class StudioService {
     private final SlugGenerator slugGenerator;
     private final ProfessionService professionService;
 
-    public List<StudioResponse> getAllStudios(UUID ownerId) {
+    public List<StudioResponse> getAllStudiosForOwner(UUID ownerId) {
         return repository.findAllByOwnerId(ownerId).stream().map(StudioResponse::from).toList();
     }
 
