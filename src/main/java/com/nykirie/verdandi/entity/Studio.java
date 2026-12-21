@@ -1,22 +1,16 @@
 package com.nykirie.verdandi.entity;
 
+import com.nykirie.verdandi.entity.base.AuditableEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import jakarta.persistence.Version;
 import jakarta.validation.constraints.Size;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.UuidGenerator;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.LastModifiedBy;
-import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
-import java.time.Instant;
 import java.util.UUID;
 
 @Getter
@@ -24,13 +18,8 @@ import java.util.UUID;
 @Table(name = "studio")
 @EntityListeners(AuditingEntityListener.class)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Studio {
-    @Version
-    private Long version;
+public class Studio extends AuditableEntity {
 
-    @Id
-    @UuidGenerator(style = UuidGenerator.Style.TIME)
-    private UUID id;
     @Column(nullable = false)
     private UUID ownerId;
 
@@ -45,16 +34,6 @@ public class Studio {
     @Column(nullable = false)
     private UUID professionId;
 
-    @CreatedDate
-    @Column(updatable = false)
-    private Instant createDate;
-
-    @LastModifiedDate
-    private Instant lastModifiedDate;
-
-    @LastModifiedBy
-    private String lastModifiedBy;
-
     public Studio(UUID ownerId, UUID professionId, String slug, String name) {
         this.slug = slug;
         this.ownerId = ownerId;
@@ -62,15 +41,4 @@ public class Studio {
         this.professionId = professionId;
     }
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        return id != null && id.equals(((Studio) o).id);
-    }
-
-    @Override
-    public int hashCode() {
-        return getClass().hashCode();
-    }
 }
