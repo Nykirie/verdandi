@@ -2,7 +2,6 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
-import { UnauthorizedError } from "./api/api";
 import { DashboardPage } from "./pages/DashboardPage";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
@@ -19,6 +18,7 @@ import { AuthLayout } from "./components/AuthLayout";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { VerifyEmailPage } from "./pages/VerifyEmailPage";
 import { RequireStudio } from "./components/RequireStudio";
+import { UnauthorizedError } from "./api/client";
 
 // A 401 will not get better by retrying, so it is shown at once; other errors are retried twice.
 const queryClient = new QueryClient({

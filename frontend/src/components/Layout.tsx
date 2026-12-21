@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useOutletContext } from "react-router";
-import type { Dashboard } from "../api/api";
 import { CalendarDays, House, List, Settings } from "lucide-react";
 import { LogoutButton } from "./LogoutButton";
+import { Dashboard } from "../api/dashboard";
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
     `btn h-auto flex-col py-1 gap-0.5 md:py-2 md:gap-3 text-xs md:flex-row md:justify-start md:text-sm
