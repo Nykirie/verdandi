@@ -1,17 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
 import { Navigate, Outlet, useOutletContext } from "react-router";
 import { Dashboard } from "../api/dashboard";
-import { getStudios } from "../api/studios";
+import { useQuery } from "@tanstack/react-query";
+import { studiosQuery } from "../api/studios";
 import { UnauthorizedError } from "../api/client";
 
 /** Lets a page through only when the server says the user has a studio. */
 export function RequireStudio() {
     const dashboard = useOutletContext<Dashboard>();
-    const {
-        data: studios,
-        isPending,
-        error,
-    } = useQuery({ queryKey: ["studios"], queryFn: getStudios });
+    const { data: studios, isPending, error } = useQuery(studiosQuery);
 
     if (isPending) return <p>Loading…</p>;
     if (error instanceof UnauthorizedError)

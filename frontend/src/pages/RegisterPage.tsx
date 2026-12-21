@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { type RegisterForm, registerSchema } from "../api/schemas";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { FieldError } from "../components/FieldError";
 import { PasswordInput } from "../components/PasswordInput";
 import { logIn, register } from "../api/auth";
 
@@ -63,13 +64,11 @@ export function RegisterPage() {
                     type="email"
                     autoComplete="email"
                     className="input h-11 w-full border-base-300"
+                    aria-invalid={!!errors.email}
+                    aria-describedby={errors.email ? "email-error" : undefined}
                     {...field("email")}
                 />
-                {errors.email && (
-                    <p className="error" role="alert">
-                        {errors.email.message}
-                    </p>
-                )}
+                <FieldError id="email-error" message={errors.email?.message} />
 
                 <label
                     htmlFor="password"
@@ -79,20 +78,14 @@ export function RegisterPage() {
                 </label>
                 <PasswordInput
                     id="password"
-                    autoComplete="current-password"
+                    autoComplete="new-password"
+                    aria-invalid={!!errors.password}
+                    aria-describedby={errors.password ? "password-error" : undefined}
                     {...field("password")}
                 />
-                {errors.password && (
-                    <p className="error" role="alert">
-                        {errors.password.message}
-                    </p>
-                )}
+                <FieldError id="password-error" message={errors.password?.message} />
 
-                {formError && (
-                    <p className="error" role="alert">
-                        {formError}
-                    </p>
-                )}
+                <FieldError message={formError} />
 
                 <button
                     type="submit"

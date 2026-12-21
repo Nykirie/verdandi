@@ -1,3 +1,4 @@
+import { queryOptions } from "@tanstack/react-query";
 import { getJson, post } from "./client";
 
 export type Studio = {
@@ -23,3 +24,8 @@ export function createStudio(
         "application/json",
     );
 }
+
+export const studiosQuery = queryOptions({
+    queryKey: ["studios"],
+    queryFn: getStudios,
+});

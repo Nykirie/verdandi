@@ -17,8 +17,9 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type OnboardingForm, onboardingSchema } from "../api/schemas";
 import { previewSlug } from "../lib/previewSlug";
-import { createStudio, getStudios } from "../api/studios";
-import { getProfessions } from "../api/professions";
+import { professionsQuery } from "../api/professions";
+import { FieldError } from "../components/FieldError";
+import { createStudio, studiosQuery } from "../api/studios";
 
 const OTHER_PROFESSION = "Other";
 const OTHER_CODE = "OTHER";
@@ -44,14 +45,9 @@ export function OnboardingPage() {
     const queryClient = useQueryClient();
     const [formError, setFormError] = useState("");
 
-    const { data: studios } = useQuery({
-        queryKey: ["studios"],
-        queryFn: getStudios,
-    });
-    const { data: professions, isPending: professionsPending } = useQuery({
-        queryKey: ["professions"],
-        queryFn: getProfessions,
-    });
+    const { data: studios } = useQuery(studiosQuery);
+    const { data: professions, isPending: professionsPending } =
+        useQuery(professionsQuery);
 
     const {
         register: field,
@@ -97,7 +93,7 @@ export function OnboardingPage() {
                 values.nameKind === "personal",
             );
             if (response.ok) {
-                await queryClient.invalidateQueries({ queryKey: ["studios"] });
+                await queryClient.invalidateQueries({ queryKey: studiosQuery.queryKey });
                 navigate("/", { replace: true });
             } else if (response.status === 409) {
                 const body = await response.json();
@@ -149,7 +145,13 @@ export function OnboardingPage() {
                     onSubmit={handleSubmit(onSubmit)}
                     noValidate
                 >
-                    <fieldset>
+                    <fieldset
+                        aria-describedby={
+                            errors.professionId
+                                ? "professionId-error"
+                                : undefined
+                        }
+                    >
                         <legend className="mb-2 text-sm font-semibold">
                             What do you do?
                         </legend>
@@ -183,11 +185,7 @@ export function OnboardingPage() {
                                 })}
                             </div>
                         )}
-                        {errors.professionId && (
-                            <p className="error mt-2 text-sm" role="alert">
-                                {errors.professionId.message}
-                            </p>
-                        )}
+                        <FieldError id="professionId-error" message={errors.professionId?.message} className="mt-2 text-sm" />
                     </fieldset>
 
                     <fieldset>
@@ -254,13 +252,11 @@ export function OnboardingPage() {
                                     : "e.g. Maria Nails"
                             }
                             className="input h-11 w-full border-base-300"
+                            aria-invalid={!!errors.studioName}
+                            aria-describedby={errors.studioName ? "studioName-error" : undefined}
                             {...field("studioName")}
                         />
-                        {errors.studioName && (
-                            <p className="error text-sm" role="alert">
-                                {errors.studioName.message}
-                            </p>
-                        )}
+                        <FieldError id="studioName-error" message={errors.studioName?.message} className="text-sm" />
                         <div className="flex flex-col gap-1.5 rounded-xl bg-base-200 px-3 py-2">
                             {baseSlug && suffix && (
                                 <p
@@ -295,11 +291,7 @@ export function OnboardingPage() {
                         </p>
                     </div>
 
-                    {formError && (
-                        <p className="error text-sm" role="alert">
-                            {formError}
-                        </p>
-                    )}
+                    <FieldError message={formError} className="text-sm" />
 
                     <button
                         type="submit"
