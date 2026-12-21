@@ -25,7 +25,7 @@ public class StudioController {
 
     @GetMapping
     public ResponseEntity<List<StudioResponse>> getAllStudios(@AuthenticationPrincipal AppUserPrincipal principal) {
-        List<StudioResponse> responses = service.getAllStudios(principal.getId());
+        List<StudioResponse> responses = service.getAllStudiosForOwner(principal.getId());
         return ResponseEntity.ok(responses);
     }
 
