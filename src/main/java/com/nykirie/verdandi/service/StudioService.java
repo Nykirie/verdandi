@@ -28,6 +28,8 @@ public class StudioService {
     @Transactional
     public StudioResponse createStudio(UUID ownerId, CreateStudioRequest request) {
         ProfessionResponse professionResponse = professionService.getActiveProfessionById(request.professionId());
+
+        //Free plan versions are limited to one studio per owner
         if (repository.existsByOwnerId(ownerId)) {
             throw new StudioLimitException("Studio limit reached.");
         }

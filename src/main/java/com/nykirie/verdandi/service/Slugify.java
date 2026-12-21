@@ -10,7 +10,6 @@ public final class Slugify {
     static final int MAX_LENGTH = 45;
     private static final Pattern ACCENT_MARKS = Pattern.compile("\\p{M}");
     private static final Pattern NOT_ALLOWED = Pattern.compile("[^a-z0-9]+");
-    private static final Pattern EDGE_DASHES = Pattern.compile("^-+|-+$");
     private static final Pattern IA_AT_WORD_END = Pattern.compile("ия(?!\\p{L})");
 
     private static final Map<Character, String> CYRILLIC_TO_LATIN = Map.ofEntries(
@@ -24,37 +23,48 @@ public final class Slugify {
         Map.entry('ю', "yu"), Map.entry('я', "ya")
     );
 
-
     private Slugify() {
     }
 
-    public static String slugify(String studioName) {
-        return slugify(studioName, MAX_LENGTH);
+    public static String slugify(String name) {
+        return slugify(name, MAX_LENGTH);
     }
 
-    public static String slugify(String studioName, int maxLength) {
-        String lowerCaseName = studioName.toLowerCase(Locale.ROOT);
+    public static String slugify(String name, int maxLength) {
+        String lowerCaseName = name.toLowerCase(Locale.ROOT);
         String slugged = transliterate(IA_AT_WORD_END.matcher(lowerCaseName).replaceAll("ia"));
 
         String plain = ACCENT_MARKS.matcher(Normalizer.normalize(slugged, Normalizer.Form.NFD)).replaceAll("");
         String dashed = NOT_ALLOWED.matcher(plain).replaceAll("-");
-        String slug = EDGE_DASHES.matcher(dashed).replaceAll("");
+        String slug = trimDashes(dashed);
 
         return truncate(slug, maxLength);
     }
 
-    private static String transliterate(String studioName) {
-        StringBuilder slugResult = new StringBuilder();
-        for (char c : studioName.toCharArray()) {
-            slugResult.append(CYRILLIC_TO_LATIN.getOrDefault(c, String.valueOf(c)));
+    private static String transliterate(String text) {
+        StringBuilder latin = new StringBuilder();
+        for (char c : text.toCharArray()) {
+            latin.append(CYRILLIC_TO_LATIN.getOrDefault(c, String.valueOf(c)));
         }
-        return slugResult.toString();
+        return latin.toString();
     }
 
     private static String truncate(String slug, int maxLength) {
         if (slug.length() <= maxLength) {
             return slug;
         }
-        return EDGE_DASHES.matcher(slug.substring(0, maxLength)).replaceAll("");
+        return trimDashes(slug.substring(0, maxLength));
+    }
+
+    private static String trimDashes(String text) {
+        int start = 0;
+        int end = text.length();
+        while (start < end && text.charAt(start) == '-') {
+            start++;
+        }
+        while (end > start && text.charAt(end - 1) == '-') {
+            end--;
+        }
+        return text.substring(start, end);
     }
 }
