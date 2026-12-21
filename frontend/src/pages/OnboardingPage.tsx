@@ -1,23 +1,24 @@
 import { useState } from "react";
 import {
+    Check,
     Dumbbell,
     Ellipsis,
     Flower2,
     Hand,
+    Info,
+    type LucideIcon,
     Scissors,
     Sparkles,
     UserRound,
-    Check,
-    Info,
-    type LucideIcon,
 } from "lucide-react";
 import { Navigate, useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { createStudio, getProfessions, getStudios } from "../api/api";
 import { type OnboardingForm, onboardingSchema } from "../api/schemas";
 import { previewSlug } from "../lib/previewSlug";
+import { createStudio, getStudios } from "../api/studios";
+import { getProfessions } from "../api/professions";
 
 const OTHER_PROFESSION = "Other";
 const OTHER_CODE = "OTHER";
@@ -160,7 +161,10 @@ export function OnboardingPage() {
                                     const Icon =
                                         PROFESSION_ICONS[p.code] ?? Ellipsis;
                                     return (
-                                        <label key={p.professionId} className="relative block">
+                                        <label
+                                            key={p.professionId}
+                                            className="relative block"
+                                        >
                                             <input
                                                 type="radio"
                                                 value={p.professionId}
@@ -245,7 +249,9 @@ export function OnboardingPage() {
                             autoFocus
                             autoComplete={isPersonal ? "name" : "organization"}
                             placeholder={
-                                isPersonal ? "e.g. Maria Petrova" : "e.g. Maria Nails"
+                                isPersonal
+                                    ? "e.g. Maria Petrova"
+                                    : "e.g. Maria Nails"
                             }
                             className="input h-11 w-full border-base-300"
                             {...field("studioName")}

@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Navigate, Outlet, useOutletContext } from "react-router";
-import { Dashboard, getStudios, UnauthorizedError } from "../api/api";
+import { Dashboard } from "../api/dashboard";
+import { getStudios } from "../api/studios";
+import { UnauthorizedError } from "../api/client";
 
 /** Lets a page through only when the server says the user has a studio. */
 export function RequireStudio() {

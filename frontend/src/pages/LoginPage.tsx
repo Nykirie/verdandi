@@ -1,11 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { logIn } from "../api/api";
 import { LoginForm, loginSchema } from "../api/schemas";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PasswordInput } from "../components/PasswordInput";
+import { logIn } from "../api/auth";
 
 export function LoginPage() {
     const justRegistered = useLocation().state?.registered === true;

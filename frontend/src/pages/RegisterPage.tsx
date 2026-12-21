@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { logIn, register } from "../api/api";
 import { useForm } from "react-hook-form";
 import { type RegisterForm, registerSchema } from "../api/schemas";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PasswordInput } from "../components/PasswordInput";
+import { logIn, register } from "../api/auth";
 
 export function RegisterPage() {
     const navigate = useNavigate();

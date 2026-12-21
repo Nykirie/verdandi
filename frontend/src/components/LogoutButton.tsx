@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
-import { logOut } from "../api/api";
 import { LogOut } from "lucide-react";
+import { logOut } from "../api/auth";
 
 export function LogoutButton({ className }: { className: string }) {
     const queryClient = useQueryClient();
