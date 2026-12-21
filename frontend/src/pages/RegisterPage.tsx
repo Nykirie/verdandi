@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { register } from "../api/api";
+import { useQueryClient } from "@tanstack/react-query";
+import { logIn, register } from "../api/api";
 import { useForm } from "react-hook-form";
 import { type RegisterForm, registerSchema } from "../api/schemas";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -8,6 +9,7 @@ import { PasswordInput } from "../components/PasswordInput";
 
 export function RegisterPage() {
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const [formError, setFormError] = useState("");
     const {
         register: field,
@@ -21,7 +23,14 @@ export function RegisterPage() {
         try {
             const response = await register(values.email, values.password);
             if (response.ok) {
-                navigate("/login", { state: { registered: true } });
+                // Log in at once, so the next step (email check) needs no second form.
+                const login = await logIn(values.email, values.password);
+                if (login.ok) {
+                    queryClient.clear();
+                    navigate("/verify-email", { replace: true });
+                } else {
+                    navigate("/login", { state: { registered: true } });
+                }
             } else if (response.status === 409) {
                 setError("email", { message: "This email is already in use." });
             } else if (response.status === 400) {

@@ -16,6 +16,9 @@ import "@fontsource/nunito/400.css";
 import "@fontsource/nunito/600.css";
 import "@fontsource/nunito/700.css";
 import { AuthLayout } from "./components/AuthLayout";
+import { OnboardingPage } from "./pages/OnboardingPage";
+import { VerifyEmailPage } from "./pages/VerifyEmailPage";
+import { RequireStudio } from "./components/RequireStudio";
 
 // A 401 will not get better by retrying, so it is shown at once; other errors are retried twice.
 const queryClient = new QueryClient({
@@ -37,20 +40,30 @@ createRoot(document.getElementById("root")!).render(
                         <Route path="/register" element={<RegisterPage />} />
                     </Route>
                     <Route element={<RequireAuth />}>
-                        <Route element={<Layout />}>
-                            <Route path="/" element={<DashboardPage />} />
-                            <Route
-                                path="/calendar"
-                                element={<CalendarPage />}
-                            />
-                            <Route
-                                path="/services"
-                                element={<ServicesPage />}
-                            />
-                            <Route
-                                path="/settings"
-                                element={<SettingsPage />}
-                            />
+                        <Route
+                            path="/verify-email"
+                            element={<VerifyEmailPage />}
+                        />
+                        <Route
+                            path="/onboarding"
+                            element={<OnboardingPage />}
+                        />
+                        <Route element={<RequireStudio />}>
+                            <Route element={<Layout />}>
+                                <Route path="/" element={<DashboardPage />} />
+                                <Route
+                                    path="/calendar"
+                                    element={<CalendarPage />}
+                                />
+                                <Route
+                                    path="/services"
+                                    element={<ServicesPage />}
+                                />
+                                <Route
+                                    path="/settings"
+                                    element={<SettingsPage />}
+                                />
+                            </Route>
                         </Route>
                     </Route>
                     <Route path="*" element={<Navigate to="/" replace />} />

@@ -5,6 +5,7 @@ import com.nykirie.verdandi.dto.RegisterRequest;
 import com.nykirie.verdandi.service.AppUserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,7 +29,7 @@ public class AuthController {
     public ResponseEntity<AppUserResponse> register(@Valid @RequestBody RegisterRequest registerRequest) {
         AppUserResponse registeredUser = service.register(registerRequest);
 
-        return ResponseEntity.ok(registeredUser);
+        return ResponseEntity.status(HttpStatus.CREATED).body(registeredUser);
     }
 
 }

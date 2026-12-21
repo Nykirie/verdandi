@@ -21,7 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
-@Import(AccessControlIT.AdminOnlyTestController.class)
+@Import({AccessControlIT.AdminOnlyTestController.class, AccessControlIT.AdminPathTestController.class})
 class AccessControlIT extends AbstractPostgresTest {
 
     @Autowired
@@ -47,6 +47,37 @@ class AccessControlIT extends AbstractPostgresTest {
     void adminOnlyMethod_whenUserIsAdmin_returns200() throws Exception {
         mockMvc.perform(get("/test/admin-only"))
             .andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(roles = "SPECIALIST")
+    void adminPath_whenControllerHasNoAnnotationAndUserIsSpecialist_returns403() throws Exception {
+        mockMvc.perform(get("/api/v1/admin/test-without-annotation"))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void adminPath_whenUserIsAdmin_returns200() throws Exception {
+        mockMvc.perform(get("/api/v1/admin/test-without-annotation"))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void adminPath_whenNotLoggedIn_returns401() throws Exception {
+        mockMvc.perform(get("/api/v1/admin/test-without-annotation"))
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+    }
+
+    @RestController
+    static class AdminPathTestController {
+
+        @GetMapping("/api/v1/admin/test-without-annotation")
+        ResponseEntity<Void> withoutAnnotation() {
+            return ResponseEntity.ok().build();
+        }
     }
 
     @RestController
