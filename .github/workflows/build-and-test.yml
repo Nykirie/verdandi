@@ -39,6 +39,11 @@ jobs:
       - name: Build
         run: ./mvnw -B -ntp clean test-compile
 
+      # The build above has already installed node_modules
+      - name: Frontend format check
+        working-directory: frontend
+        run: npm run format:check
+
       - name: Unit tests
         run: ./mvnw -B -ntp test -Dskip.installnodenpm -Dskip.npm
 

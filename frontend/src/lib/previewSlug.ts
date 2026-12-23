@@ -1,3 +1,5 @@
+// prettier-ignore
+// noinspection NonAsciiCharacters
 const CYRILLIC: Record<string, string> = {
     а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ж: "zh", з: "z", и: "i",
     й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s",

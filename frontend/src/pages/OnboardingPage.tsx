@@ -93,7 +93,9 @@ export function OnboardingPage() {
                 values.nameKind === "personal",
             );
             if (response.ok) {
-                await queryClient.invalidateQueries({ queryKey: studiosQuery.queryKey });
+                await queryClient.invalidateQueries({
+                    queryKey: studiosQuery.queryKey,
+                });
                 navigate("/", { replace: true });
             } else if (response.status === 409) {
                 const body = await response.json();
@@ -185,7 +187,11 @@ export function OnboardingPage() {
                                 })}
                             </div>
                         )}
-                        <FieldError id="professionId-error" message={errors.professionId?.message} className="mt-2 text-sm" />
+                        <FieldError
+                            id="professionId-error"
+                            message={errors.professionId?.message}
+                            className="mt-2 text-sm"
+                        />
                     </fieldset>
 
                     <fieldset>
@@ -253,10 +259,18 @@ export function OnboardingPage() {
                             }
                             className="input h-11 w-full border-base-300"
                             aria-invalid={!!errors.studioName}
-                            aria-describedby={errors.studioName ? "studioName-error" : undefined}
+                            aria-describedby={
+                                errors.studioName
+                                    ? "studioName-error"
+                                    : undefined
+                            }
                             {...field("studioName")}
                         />
-                        <FieldError id="studioName-error" message={errors.studioName?.message} className="text-sm" />
+                        <FieldError
+                            id="studioName-error"
+                            message={errors.studioName?.message}
+                            className="text-sm"
+                        />
                         <div className="flex flex-col gap-1.5 rounded-xl bg-base-200 px-3 py-2">
                             {baseSlug && suffix && (
                                 <p

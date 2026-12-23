@@ -80,10 +80,15 @@ export function RegisterPage() {
                     id="password"
                     autoComplete="new-password"
                     aria-invalid={!!errors.password}
-                    aria-describedby={errors.password ? "password-error" : undefined}
+                    aria-describedby={
+                        errors.password ? "password-error" : undefined
+                    }
                     {...field("password")}
                 />
-                <FieldError id="password-error" message={errors.password?.message} />
+                <FieldError
+                    id="password-error"
+                    message={errors.password?.message}
+                />
 
                 <FieldError message={formError} />
 

@@ -76,10 +76,15 @@ export function LoginPage() {
                     id="password"
                     autoComplete="current-password"
                     aria-invalid={!!errors.password}
-                    aria-describedby={errors.password ? "password-error" : undefined}
+                    aria-describedby={
+                        errors.password ? "password-error" : undefined
+                    }
                     {...field("password")}
                 />
-                <FieldError id="password-error" message={errors.password?.message} />
+                <FieldError
+                    id="password-error"
+                    message={errors.password?.message}
+                />
 
                 <FieldError message={formError} />
 
