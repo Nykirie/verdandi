@@ -4,7 +4,7 @@
 
 *Private repository: proprietary and confidential.*
 
-[![Build](https://github.com/Nykirie/verdandi/actions/workflows/ci.yml/badge.svg)](https://github.com/Nykirie/verdandi/actions/workflows/ci.yml)
+[![Build](https://github.com/Nykirie/verdandi/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/Nykirie/verdandi/actions/workflows/build-and-test.yml)
 ![Java](https://img.shields.io/badge/Java-25-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-6DB33F)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791)
@@ -44,12 +44,13 @@ pull request is built in GitHub Actions before it reaches `main`.
 | Area            | Technology                                          |
 |-----------------|-----------------------------------------------------|
 | Language        | Java 25                                             |
-| Framework       | Spring Boot 4.2.0 (Spring Web MVC)                  |
+| Framework       | Spring Boot 4.2.0 (Spring Web MVC, Spring Security) |
+| Frontend        | React, TypeScript, Vite, Tailwind CSS, daisyUI      |
 | Persistence     | Spring Data JPA (Hibernate), PostgreSQL 18          |
 | Migrations      | Flyway                                              |
 | Observability   | Spring Boot Actuator                                |
 | Developer tools | Spring Boot DevTools, Docker Compose                |
-| Testing         | JUnit 5, Mockito, Testcontainers                    |
+| Testing         | JUnit 6, Mockito, Testcontainers                    |
 | Build           | Maven 3.10 (via the Maven Wrapper)                  |
 | CI              | GitHub Actions                                      |
 
@@ -140,8 +141,8 @@ The schema is owned by Flyway. Migrations live in
 ## Testing
 
 ```bash
-./mvnw test       # unit and integration tests
-./mvnw verify     # full build, as run in CI
+./mvnw test       # unit tests (*Test)
+./mvnw verify     # unit and integration tests (*IT), full build
 ```
 
 Integration tests extend `AbstractPostgresTest`. It connects them through
@@ -166,19 +167,19 @@ and `DB_PASSWORD` as environment variables.
 ## Continuous integration
 
 The [Build workflow](.github/workflows/build-and-test.yml) runs on every pull request into
-`main`:
+`main` and every push to `main`:
 
-1. Check out the code.
-2. Set up JDK 25 (Temurin).
-3. Run `mvn -B -ntp clean verify`, which compiles the code and runs the full
-   test suite.
+1. Check out the code and set up JDK 25 (Temurin).
+2. Compile, run the unit tests, then run the integration tests with the
+   coverage report.
+3. Run the SonarQube Cloud analysis (skipped when no token is set).
 
 A pull request should only be merged once the build is green.
 
 ## Development workflow
 
 1. Branch off `main` using a short, descriptive name, for example
-   `feature/user-registration` or `fix/login-redirect`.
+   `feat/user-registration` or `fix/login-redirect`.
 2. Commit using [Conventional Commits](https://www.conventionalcommits.org/):
 
    | Type       | Use for                                   | Example                                  |
@@ -209,10 +210,11 @@ A pull request should only be merged once the build is green.
 
 ```
 verdandi/
-├── .github/workflows/ci.yml              # CI pipeline
+├── .github/workflows/build-and-test.yml  # CI pipeline
 ├── .env.example                          # Environment variable template
 ├── compose.yml                           # Local PostgreSQL
 ├── pom.xml                               # Maven build
+├── frontend/                             # React app, built into the jar
 └── src/
     ├── main/
     │   ├── java/com/nykirie/verdandi/    # Application code
