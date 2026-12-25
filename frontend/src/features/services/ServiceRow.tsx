@@ -6,11 +6,11 @@ import {
     servicesQuery,
     setServiceVisibility,
     updateService,
-} from "../api/services";
-import { priceLabel } from "../lib/serviceList";
-import { useOpenForm } from "../lib/openForm";
-import { ConfirmDialog } from "./ConfirmDialog";
-import { FieldError } from "./FieldError";
+} from "../../api/services";
+import { priceLabel } from "./serviceList";
+import { useOpenForm } from "./openForm";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { FieldError } from "../../components/FieldError";
 import { HiddenBadge } from "./HiddenBadge";
 import { ServiceEditor } from "./ServiceEditor";
 import { Sortable } from "./Sortable";

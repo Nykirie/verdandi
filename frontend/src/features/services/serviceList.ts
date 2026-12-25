@@ -1,5 +1,5 @@
-import type { Category } from "../api/categories";
-import type { OfferedService } from "../api/services";
+import type { Category } from "../../api/categories";
+import type { OfferedService } from "../../api/services";
 
 export type Group = { category: Category | null; items: OfferedService[] };
 

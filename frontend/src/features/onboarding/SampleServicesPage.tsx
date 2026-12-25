@@ -3,14 +3,15 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { Navigate, useNavigate } from "react-router";
-import { SampleServicesForm, sampleServicesSchema } from "../api/schemas";
+import { SampleServicesForm, sampleServicesSchema } from "../../api/schemas";
 import {
     createService,
     getServiceTemplates,
     ServiceTemplate,
     servicesQuery,
-} from "../api/services";
-import { FieldError } from "../components/FieldError";
+} from "../../api/services";
+import { FieldError } from "../../components/FieldError";
+import { Loading } from "../../components/PageStatus";
 
 const boxClass = "input h-10 w-full border-base-300";
 // the unit inside the box replaces the browser's up and down arrows
@@ -30,7 +31,7 @@ export function SampleServicesPage() {
     });
     const services = useQuery(servicesQuery);
 
-    if (templates.isPending || services.isPending) return <p>Loading…</p>;
+    if (templates.isPending || services.isPending) return <Loading />;
     // the step is optional, so a failure here must not keep anyone out of the dashboard
     if (templates.isError || services.isError)
         return <Navigate to="/" replace />;

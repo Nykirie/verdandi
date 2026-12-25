@@ -1,38 +1,48 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router";
-import { LoginForm, loginSchema } from "../api/schemas";
+import { useNavigate } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
+import { type RegisterForm, registerSchema } from "../../api/schemas";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { FieldError } from "../components/FieldError";
-import { PasswordInput } from "../components/PasswordInput";
-import { logIn } from "../api/auth";
+import { FieldError } from "../../components/FieldError";
+import { PasswordInput } from "./PasswordInput";
+import { logIn, register } from "../../api/auth";
 
-export function LoginPage() {
-    const justRegistered = useLocation().state?.registered === true;
-
+export function RegisterPage() {
+    const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const [formError, setFormError] = useState("");
     const {
         register: field,
         handleSubmit,
+        setError,
         formState: { errors, isSubmitting },
-    } = useForm<LoginForm>({ resolver: zodResolver(loginSchema) });
-    const navigate = useNavigate();
-    const queryClient = useQueryClient();
+    } = useForm<RegisterForm>({ resolver: zodResolver(registerSchema) });
 
-    async function onSubmit(values: LoginForm) {
+    async function onSubmit(values: RegisterForm) {
         setFormError("");
-
         try {
-            const response = await logIn(values.email, values.password);
+            const response = await register(values.email, values.password);
             if (response.ok) {
-                // forget the failed "dashboard" answer from before the login
-                queryClient.clear();
-                navigate("/", { replace: true });
-            } else if (response.status === 401) {
-                setFormError("Wrong email or password.");
+                // Log in at once, so the next step (email check) needs no second form.
+                const login = await logIn(values.email, values.password);
+                if (login.ok) {
+                    queryClient.clear();
+                    navigate("/verify-email", { replace: true });
+                } else {
+                    navigate("/login", { state: { registered: true } });
+                }
+            } else if (response.status === 409) {
+                setError("email", { message: "This email is already in use." });
+            } else if (response.status === 400) {
+                const body = await response.json();
+                for (const e of body.fieldErrors) {
+                    setError(e.field, { message: e.message });
+                }
             } else {
-                setFormError("Something went wrong. Please try again.");
+                setFormError(
+                    "Could not create the account. Check your details and try again.",
+                );
             }
         } catch {
             setFormError("Cannot reach the server.");
@@ -41,11 +51,6 @@ export function LoginPage() {
 
     return (
         <>
-            {justRegistered && (
-                <p className="success mb-4">
-                    Account created. You can log in now.
-                </p>
-            )}
             <form
                 className="flex flex-col gap-2"
                 onSubmit={handleSubmit(onSubmit)}
@@ -59,7 +64,6 @@ export function LoginPage() {
                     type="email"
                     autoComplete="email"
                     className="input h-11 w-full border-base-300"
-                    placeholder="you@example.com"
                     aria-invalid={!!errors.email}
                     aria-describedby={errors.email ? "email-error" : undefined}
                     {...field("email")}
@@ -74,7 +78,7 @@ export function LoginPage() {
                 </label>
                 <PasswordInput
                     id="password"
-                    autoComplete="current-password"
+                    autoComplete="new-password"
                     aria-invalid={!!errors.password}
                     aria-describedby={
                         errors.password ? "password-error" : undefined
@@ -90,10 +94,10 @@ export function LoginPage() {
 
                 <button
                     type="submit"
-                    disabled={isSubmitting}
                     className="btn mt-3 h-11 w-full rounded-full shadow-none btn-primary"
+                    disabled={isSubmitting}
                 >
-                    {isSubmitting ? "Signing in…" : "Sign in"}
+                    {isSubmitting ? "Creating…" : "Create account"}
                 </button>
             </form>
         </>

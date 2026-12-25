@@ -2,13 +2,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { ServiceForm, serviceSchema } from "../api/schemas";
-import { servicesQuery } from "../api/services";
-import { categoriesQuery } from "../api/categories";
-import { professionsQuery } from "../api/professions";
-import { studioQuery } from "../api/studios";
-import { serviceExample } from "../lib/serviceExamples";
-import { FieldError } from "./FieldError";
+import { ServiceForm, serviceSchema } from "../../api/schemas";
+import { servicesQuery } from "../../api/services";
+import { categoriesQuery } from "../../api/categories";
+import { professionsQuery } from "../../api/professions";
+import { studioQuery } from "../../api/studios";
+import { serviceExample } from "./serviceExamples";
+import { FieldError } from "../../components/FieldError";
 
 const numberFields = [
     {

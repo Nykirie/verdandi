@@ -14,11 +14,11 @@ import { Navigate, useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { type OnboardingForm, onboardingSchema } from "../api/schemas";
-import { previewSlug } from "../lib/previewSlug";
-import { professionsQuery } from "../api/professions";
-import { FieldError } from "../components/FieldError";
-import { createStudio, studioQuery } from "../api/studios";
+import { type OnboardingForm, onboardingSchema } from "../../api/schemas";
+import { previewSlug } from "./previewSlug";
+import { professionsQuery } from "../../api/professions";
+import { FieldError } from "../../components/FieldError";
+import { createStudio, studioQuery } from "../../api/studios";
 
 const OTHER_PROFESSION = "Other";
 const OTHER_CODE = "OTHER";

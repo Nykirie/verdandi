@@ -6,11 +6,11 @@ import {
     type Category,
     renameCategory,
     setCategoryVisibility,
-} from "../api/categories";
-import { useOpenForm } from "../lib/openForm";
+} from "../../api/categories";
+import { useOpenForm } from "./openForm";
 import { HiddenBadge } from "./HiddenBadge";
 import { CategoryForm } from "./CategoryForm";
-import { FieldError } from "./FieldError";
+import { FieldError } from "../../components/FieldError";
 import { RemoveCategory } from "./RemoveCategory";
 
 type Props = {

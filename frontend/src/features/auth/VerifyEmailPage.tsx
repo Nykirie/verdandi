@@ -1,6 +1,6 @@
 import { Mail } from "lucide-react";
 import { useNavigate, useOutletContext } from "react-router";
-import { Dashboard } from "../api/dashboard";
+import { Dashboard } from "../../api/dashboard";
 
 /** Placeholder for the email check: for now the user can only continue. */
 export function VerifyEmailPage() {
