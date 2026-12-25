@@ -11,10 +11,7 @@ Calm, clean and elegant, without looking feminine or decorative. Minimal but not
 - **Components:** Tailwind and daisyUI. No second component library.
 - **Icons:** lucide, thin line, one size per context.
 - **Type:** Cormorant Garamond only for the brand name, Nunito for everything else, page titles included.
-- **Colour:** each colour has one job. Red and green only for errors, success and statuses.
-  - Brown (`primary`): navigation, the header of the client page preview, the main action and whatever is selected.
-  - Beige (`base-200`): group headers and open forms.
-  - Cream page, white cards and fields, dark brown text.
+- **Colour:** warm cream and beige surfaces, dark brown text, one brown accent (`primary`). Red and green only for errors, success and statuses.
 - **Surfaces:** subtle borders (`base-300`), soft shadows or none. Not every block needs a card.
 - **Radius:** one for cards, one for fields; pill shape only for buttons and chips.
 - **Motion:** short CSS transitions. No animation library until a screen needs one.
@@ -37,6 +34,6 @@ Purple gradients, glass effects, tilted mock-ups, decorative charts without real
 
 ## Ideas to use when the screen is built
 
-- **Menu:** on the brown bar, a light see-through background marks the active item.
+- **Menu:** light tinted background on the active item instead of a solid button.
 - **Calendar:** one day column (the specialist works alone), tinted appointment blocks, a "now" line.
 - **Today:** an "Upcoming" list with small status labels.
