@@ -2,6 +2,7 @@ package com.nykirie.verdandi.controller;
 
 import com.nykirie.verdandi.dto.OfferServiceRequest;
 import com.nykirie.verdandi.dto.OfferedServiceResponse;
+import com.nykirie.verdandi.dto.ReorderServicesRequest;
 import com.nykirie.verdandi.security.AppUserPrincipal;
 import com.nykirie.verdandi.service.CatalogService;
 import jakarta.validation.Valid;
@@ -39,6 +40,13 @@ public class CatalogController {
                                                                 @Valid @RequestBody OfferServiceRequest request) {
         OfferedServiceResponse response = catalogService.addNewService(principal.getId(), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PutMapping("/order")
+    public ResponseEntity<Void> reorderServices(@AuthenticationPrincipal AppUserPrincipal principal,
+                                                @Valid @RequestBody ReorderServicesRequest request) {
+        catalogService.reorderServices(principal.getId(), request);
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/{id}")

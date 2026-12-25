@@ -22,7 +22,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -206,6 +208,46 @@ class CatalogControllerIT extends AbstractPostgresTest {
             .andExpect(jsonPath("$.code").value("SERVICE_NOT_FOUND"));
 
         assertThat(catalogRepository.findById(anasService)).isPresent();
+    }
+
+    @Test
+    void reorderServices_savesTheNewOrder() throws Exception {
+        LoggedInUser ana = userWithStudio("ana@example.com", "ana-nails");
+        UUID first = serviceOf(ana);
+        UUID second = serviceOf(ana);
+
+        reorder(ana, second, first).andExpect(status().isNoContent());
+
+        assertThat(catalogRepository.findById(second)).map(OfferedService::getSortOrder).contains(1);
+        assertThat(catalogRepository.findById(first)).map(OfferedService::getSortOrder).contains(2);
+    }
+
+    @Test
+    void reorderServices_whenOneBelongsToAnotherStudio_returns404() throws Exception {
+        LoggedInUser ana = userWithStudio("ana@example.com", "ana-nails");
+        LoggedInUser bobi = userWithStudio("bobi@example.com", "bobi-nails");
+
+        reorder(bobi, serviceOf(bobi), serviceOf(ana))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.code").value("SERVICE_NOT_FOUND"));
+    }
+
+    @Test
+    void reorderServices_whenTheListIsNotComplete_returns409() throws Exception {
+        LoggedInUser ana = userWithStudio("ana@example.com", "ana-nails");
+        UUID first = serviceOf(ana);
+        serviceOf(ana);
+
+        reorder(ana, first)
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.code").value("SERVICE_LIST_CHANGED"));
+    }
+
+    private ResultActions reorder(LoggedInUser user, UUID... ids) throws Exception {
+        String json = Arrays.stream(ids).map(id -> "\"" + id + "\"")
+            .collect(Collectors.joining(",", "{\"serviceIds\":[", "]}"));
+        return mockMvc.perform(put(SERVICES_URL + "/order").session(user.session()).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
     private ResultActions remove(LoggedInUser user, UUID id) throws Exception {

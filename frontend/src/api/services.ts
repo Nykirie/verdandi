@@ -35,6 +35,14 @@ export function removeService(id: string): Promise<Response> {
     return del(`/api/v1/services/${id}`);
 }
 
+export function reorderServices(serviceIds: string[]): Promise<Response> {
+    return put(
+        "/api/v1/services/order",
+        JSON.stringify({ serviceIds }),
+        "application/json",
+    );
+}
+
 export const servicesQuery = queryOptions({
     queryKey: ["services"],
     queryFn: getServices,
