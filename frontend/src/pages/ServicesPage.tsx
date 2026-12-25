@@ -1,18 +1,49 @@
-import { useQuery } from "@tanstack/react-query";
-import { Pencil, Plus } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Navigate } from "react-router";
 import { UnauthorizedError } from "../api/client";
-import { createService, servicesQuery, updateService } from "../api/services";
+import {
+    createService,
+    removeService,
+    servicesQuery,
+    updateService,
+} from "../api/services";
+import { FieldError } from "../components/FieldError";
 import { ServiceEditor } from "../components/ServiceEditor";
 
-const cardClass = "rounded-xl border border-base-300 bg-base-100 p-4";
+const surfaceClass = "rounded-xl border border-base-300 bg-base-100";
+
+const priceLabel = (price: number) =>
+    price === 0 ? "Free" : `€${price.toFixed(2)}`;
 
 export function ServicesPage() {
     const { data: services, isPending, error } = useQuery(servicesQuery);
     // the id of the service being edited, or "new" while one is being added
     const [editing, setEditing] = useState<string | null>(null);
     const close = () => setEditing(null);
+    // the id of the service waiting for the removal to be confirmed
+    const [removing, setRemoving] = useState<string | null>(null);
+    const [removeError, setRemoveError] = useState("");
+    const queryClient = useQueryClient();
+
+    async function remove(id: string) {
+        setRemoveError("");
+        try {
+            const response = await removeService(id);
+            // 404 means it is already gone, so the list only needs refreshing
+            if (!response.ok && response.status !== 404) {
+                setRemoveError("Could not remove the service. Try again.");
+                return;
+            }
+            await queryClient.invalidateQueries({
+                queryKey: servicesQuery.queryKey,
+            });
+            setRemoving(null);
+        } catch {
+            setRemoveError("Cannot reach the server.");
+        }
+    }
 
     if (isPending) return <p>Loading…</p>;
     if (error instanceof UnauthorizedError)
@@ -30,13 +61,13 @@ export function ServicesPage() {
                         className="btn h-10 rounded-full shadow-none btn-primary sm:h-9"
                         onClick={() => setEditing("new")}
                     >
-                        <Plus size={18} /> Add service
+                        <Plus size={18} /> Add a new service
                     </button>
                 )}
             </div>
 
             {editing === "new" && (
-                <div className={`mt-4 ${cardClass}`}>
+                <div className={`mt-4 p-4 ${surfaceClass}`}>
                     <ServiceEditor
                         title="New service"
                         save={createService}
@@ -51,46 +82,112 @@ export function ServicesPage() {
                 </p>
             )}
 
-            <ul className="mt-4 flex flex-col gap-2">
-                {services.map((service) => (
-                    <li key={service.id} className={cardClass}>
-                        {editing === service.id ? (
-                            <ServiceEditor
-                                title="Edit service"
-                                defaultValues={service}
-                                save={(values) =>
-                                    updateService(service.id, values)
-                                }
-                                onClose={close}
-                            />
-                        ) : (
-                            <div className="flex items-center gap-3">
-                                <div className="flex-1">
-                                    <p className="font-semibold">
-                                        {service.name}
-                                    </p>
-                                    <p className="text-sm opacity-70">
-                                        {service.durationMin} min
-                                        {service.bufferMin > 0 &&
-                                            ` + ${service.bufferMin} min break`}
-                                    </p>
+            <FieldError message={removeError} className="mt-4 text-sm" />
+
+            {services.length > 0 && (
+                <ul
+                    className={`mt-4 divide-y divide-base-300 overflow-hidden ${surfaceClass}`}
+                >
+                    {services.map((service) => (
+                        <li key={service.id}>
+                            {editing === service.id ? (
+                                <div className="p-4">
+                                    <ServiceEditor
+                                        title="Edit service"
+                                        defaultValues={service}
+                                        save={(values) =>
+                                            updateService(service.id, values)
+                                        }
+                                        onClose={close}
+                                    />
                                 </div>
-                                <p className="font-semibold">
-                                    €{service.price.toFixed(2)}
-                                </p>
-                                <button
-                                    type="button"
-                                    className="btn btn-square btn-ghost"
-                                    aria-label={`Edit ${service.name}`}
-                                    onClick={() => setEditing(service.id)}
-                                >
-                                    <Pencil size={18} />
-                                </button>
-                            </div>
-                        )}
-                    </li>
-                ))}
-            </ul>
+                            ) : removing === service.id ? (
+                                <div className="flex min-h-18 flex-wrap items-center justify-end gap-2 bg-error/10 px-4 py-3">
+                                    <p className="mr-auto">
+                                        Remove <strong>{service.name}</strong>?
+                                    </p>
+                                    <button
+                                        type="button"
+                                        className="btn rounded-full btn-ghost btn-sm"
+                                        onClick={() => setRemoving(null)}
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="btn rounded-full shadow-none btn-error btn-sm"
+                                        onClick={() => remove(service.id)}
+                                    >
+                                        Remove
+                                    </button>
+                                </div>
+                            ) : (
+                                <div className="group flex min-h-18 items-center gap-3 px-3 py-3 transition-colors hover:bg-base-200/40 sm:px-4">
+                                    <p className="flex size-12 shrink-0 flex-col items-center justify-center rounded-full bg-primary/10 leading-none text-primary">
+                                        <span className="font-bold tabular-nums">
+                                            {service.durationMin}
+                                        </span>
+                                        <span className="text-[0.65rem]">
+                                            min
+                                        </span>
+                                    </p>
+                                    <div className="min-w-0 flex-1">
+                                        <p className="font-semibold">
+                                            {service.name}
+                                        </p>
+                                        {service.description && (
+                                            <p className="line-clamp-2 text-sm whitespace-pre-line opacity-70">
+                                                {service.description}
+                                            </p>
+                                        )}
+                                        {/* on a phone the price goes under the name, so the name has room */}
+                                        <p className="text-sm sm:hidden">
+                                            {priceLabel(service.price)}
+                                        </p>
+                                        {service.bufferMin > 0 && (
+                                            <p className="text-sm opacity-70">
+                                                + {service.bufferMin} min break
+                                            </p>
+                                        )}
+                                    </div>
+                                    <p className="hidden font-bold tabular-nums sm:block">
+                                        {priceLabel(service.price)}
+                                    </p>
+                                    {/* quieter until the row is pointed at or focused; touch screens have no hover */}
+                                    <div className="flex transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 sm:opacity-60">
+                                        <button
+                                            type="button"
+                                            className="btn btn-square btn-ghost btn-sm"
+                                            aria-label={`Edit ${service.name}`}
+                                            onClick={() =>
+                                                setEditing(service.id)
+                                            }
+                                        >
+                                            <Pencil
+                                                size={16}
+                                                strokeWidth={1.5}
+                                            />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="btn btn-square btn-ghost btn-sm hover:text-error"
+                                            aria-label={`Remove ${service.name}`}
+                                            onClick={() =>
+                                                setRemoving(service.id)
+                                            }
+                                        >
+                                            <Trash2
+                                                size={16}
+                                                strokeWidth={1.5}
+                                            />
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
         </main>
     );
 }

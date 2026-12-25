@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getJson, post, put } from "./client";
+import { del, getJson, post, put } from "./client";
 import { ServiceForm } from "./schemas";
 
 export type OfferedService = ServiceForm & {
@@ -29,6 +29,10 @@ export function updateService(
         JSON.stringify(service),
         "application/json",
     );
+}
+
+export function removeService(id: string): Promise<Response> {
+    return del(`/api/v1/services/${id}`);
 }
 
 export const servicesQuery = queryOptions({

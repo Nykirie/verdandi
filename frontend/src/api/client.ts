@@ -25,15 +25,15 @@ export async function getJson<T>(url: string): Promise<T> {
     return response.json();
 }
 async function send(
-    method: "POST" | "PUT",
+    method: "POST" | "PUT" | "DELETE",
     url: string,
-    body: BodyInit,
-    contentType: string,
+    body?: BodyInit,
+    contentType?: string,
 ): Promise<Response> {
     return fetch(url, {
         method,
         headers: {
-            "Content-Type": contentType,
+            ...(contentType && { "Content-Type": contentType }),
             "X-XSRF-TOKEN": await csrfToken(),
         },
         body,
@@ -47,4 +47,8 @@ export function post(url: string, body: BodyInit, contentType: string) {
 
 export function put(url: string, body: BodyInit, contentType: string) {
     return send("PUT", url, body, contentType);
+}
+
+export function del(url: string) {
+    return send("DELETE", url);
 }

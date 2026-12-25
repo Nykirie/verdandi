@@ -114,6 +114,25 @@ export function ServiceEditor({ title, defaultValues, save, onClose }: Props) {
                 {errorUnder("name")}
             </div>
 
+            <div>
+                <label
+                    htmlFor={`${id}-description`}
+                    className="mb-1 block text-sm font-semibold"
+                >
+                    What's included{" "}
+                    <span className="font-normal opacity-70">(optional)</span>
+                </label>
+                <textarea
+                    rows={2}
+                    maxLength={500}
+                    placeholder="e.g. wash, cut and styling"
+                    className="textarea w-full border-base-300 focus:border-primary focus:outline-primary"
+                    {...describe("description")}
+                    {...register("description")}
+                />
+                {errorUnder("description")}
+            </div>
+
             <div className="grid gap-4 sm:grid-cols-3 sm:gap-3">
                 {numberFields.map(({ name, label, unit, quickValues }) => (
                     <div key={name}>
