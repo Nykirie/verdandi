@@ -2,13 +2,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useId } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { ServiceForm, serviceSchema } from "../../api/schemas";
-import { servicesQuery } from "../../api/services";
-import { categoriesQuery } from "../../api/categories";
-import { professionsQuery } from "../../api/professions";
-import { studioQuery } from "../../api/studios";
+import { ServiceForm, serviceSchema } from "../../../api/schemas";
+import { servicesQuery } from "../../../api/services";
+import { categoriesQuery } from "../../../api/categories";
+import { professionsQuery } from "../../../api/professions";
+import { studioQuery } from "../../../api/studios";
 import { serviceExample } from "./serviceExamples";
-import { FieldError } from "../../components/FieldError";
+import { FieldError } from "../../../components/FieldError";
 
 const numberFields = [
     {
@@ -42,7 +42,7 @@ const chipClass = (chosen: boolean) =>
 // the unit inside the box replaces the browser's up and down arrows
 const numberClass =
     "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none";
-import { expectOk, useServerAction } from "../../lib/useServerAction";
+import { expectOk, useServerAction } from "../../../lib/useServerAction";
 
 type Props = {
     title: string;

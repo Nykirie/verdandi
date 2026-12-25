@@ -4,10 +4,10 @@ import {
     categoriesQuery,
     type Category,
     removeCategory,
-} from "../../api/categories";
-import { reorderServices, servicesQuery } from "../../api/services";
-import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { useServerAction } from "../../lib/useServerAction";
+} from "../../../api/categories";
+import { reorderServices, servicesQuery } from "../../../api/services";
+import { ConfirmDialog } from "../../../components/ConfirmDialog";
+import { useServerAction } from "../../../lib/useServerAction";
 
 type Props = {
     category: Category;

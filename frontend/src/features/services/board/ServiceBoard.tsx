@@ -18,19 +18,19 @@ import {
     categoriesQuery,
     type Category,
     reorderCategories,
-} from "../../api/categories";
+} from "../../../api/categories";
 import {
     type OfferedService,
     reorderServices,
     servicesQuery,
-} from "../../api/services";
-import { type Group, groupServices } from "./serviceList";
-import { CategoryHeader } from "./CategoryHeader";
+} from "../../../api/services";
+import { type Group, groupServices } from "../serviceList";
+import { CategoryHeader } from "../categories/CategoryHeader";
 import { AddToCategory } from "./AddToCategory";
 import { collisionDetection, movedServices } from "./dragging";
 import { DroppableList } from "./DroppableList";
-import { expectOk, useServerAction } from "../../lib/useServerAction";
-import { FieldError } from "../../components/FieldError";
+import { expectOk, useServerAction } from "../../../lib/useServerAction";
+import { FieldError } from "../../../components/FieldError";
 import { ServiceRow } from "./ServiceRow";
 import { Sortable } from "./Sortable";
 

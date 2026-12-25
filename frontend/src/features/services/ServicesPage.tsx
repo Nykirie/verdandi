@@ -7,12 +7,12 @@ import { UnauthorizedError } from "../../api/client";
 import { professionsQuery } from "../../api/professions";
 import { createService, servicesQuery } from "../../api/services";
 import { studioQuery } from "../../api/studios";
-import { CategoryForm } from "./CategoryForm";
-import { ServiceBoard } from "./ServiceBoard";
-import { ServiceEditor } from "./ServiceEditor";
+import { CategoryForm } from "./categories/CategoryForm";
+import { ServiceBoard } from "./board/ServiceBoard";
+import { ServiceEditor } from "./editor/ServiceEditor";
 import { StudioPreview } from "./StudioPreview";
 import { OpenFormContext } from "./openForm";
-import { serviceExample } from "./serviceExamples";
+import { serviceExample } from "./editor/serviceExamples";
 import { LoadError, Loading } from "../../components/PageStatus";
 
 export function ServicesPage() {

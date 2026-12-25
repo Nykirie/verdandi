@@ -3,8 +3,8 @@ import {
     type CollisionDetection,
     pointerWithin,
 } from "@dnd-kit/core";
-import type { OfferedService } from "../../api/services";
-import type { Group } from "./serviceList";
+import type { OfferedService } from "../../../api/services";
+import type { Group } from "../serviceList";
 
 // a category can only land among categories, a service among services and their lists
 export const collisionDetection: CollisionDetection = (args) => {

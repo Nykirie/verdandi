@@ -1,8 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
-import { type CategoryNameForm, categorySchema } from "../../api/schemas";
-import { FieldError } from "../../components/FieldError";
-import { useServerAction } from "../../lib/useServerAction";
+import { type CategoryNameForm, categorySchema } from "../../../api/schemas";
+import { FieldError } from "../../../components/FieldError";
+import { useServerAction } from "../../../lib/useServerAction";
 
 type Props = {
     initialName?: string;

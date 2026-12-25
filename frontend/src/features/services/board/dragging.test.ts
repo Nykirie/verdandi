@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { service } from "../../test/fakeApi";
+import { service } from "../../../test/fakeApi";
 import { movedServices } from "./dragging";
-import { groupServices } from "./serviceList";
+import { groupServices } from "../serviceList";
 
 const groups = groupServices(
     [

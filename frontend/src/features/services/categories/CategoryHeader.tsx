@@ -6,13 +6,13 @@ import {
     type Category,
     renameCategory,
     setCategoryVisibility,
-} from "../../api/categories";
-import { useOpenForm } from "./openForm";
-import { HiddenBadge } from "./HiddenBadge";
+} from "../../../api/categories";
+import { useOpenForm } from "../openForm";
+import { HiddenBadge } from "../HiddenBadge";
 import { CategoryForm } from "./CategoryForm";
-import { FieldError } from "../../components/FieldError";
+import { FieldError } from "../../../components/FieldError";
 import { RemoveCategory } from "./RemoveCategory";
-import { expectOk, useServerAction } from "../../lib/useServerAction";
+import { expectOk, useServerAction } from "../../../lib/useServerAction";
 
 type Props = {
     category: Category;

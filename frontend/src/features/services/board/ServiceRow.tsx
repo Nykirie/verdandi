@@ -5,15 +5,15 @@ import {
     servicesQuery,
     setServiceVisibility,
     updateService,
-} from "../../api/services";
-import { priceLabel } from "./serviceList";
-import { useOpenForm } from "./openForm";
-import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { FieldError } from "../../components/FieldError";
-import { HiddenBadge } from "./HiddenBadge";
-import { ServiceEditor } from "./ServiceEditor";
+} from "../../../api/services";
+import { priceLabel } from "../serviceList";
+import { useOpenForm } from "../openForm";
+import { ConfirmDialog } from "../../../components/ConfirmDialog";
+import { FieldError } from "../../../components/FieldError";
+import { HiddenBadge } from "../HiddenBadge";
+import { ServiceEditor } from "../editor/ServiceEditor";
 import { Sortable } from "./Sortable";
-import { expectOk, useServerAction } from "../../lib/useServerAction";
+import { expectOk, useServerAction } from "../../../lib/useServerAction";
 
 type Props = {
     service: OfferedService;

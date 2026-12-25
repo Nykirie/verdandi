@@ -1,8 +1,8 @@
 import { Plus } from "lucide-react";
-import type { Category } from "../../api/categories";
-import { createService } from "../../api/services";
-import { useOpenForm } from "./openForm";
-import { ServiceEditor } from "./ServiceEditor";
+import type { Category } from "../../../api/categories";
+import { createService } from "../../../api/services";
+import { useOpenForm } from "../openForm";
+import { ServiceEditor } from "../editor/ServiceEditor";
 
 /** A new service that starts in the category it was added from. */
 export function AddToCategory({ category }: { category: Category }) {
