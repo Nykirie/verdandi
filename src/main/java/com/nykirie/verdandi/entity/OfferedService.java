@@ -30,6 +30,10 @@ public class OfferedService extends AuditableEntity {
     @NotNull
     private String name;
 
+    /** What the service includes; optional. */
+    @Column(length = 500)
+    private String description;
+
     @Positive
     private int durationMin;
 
