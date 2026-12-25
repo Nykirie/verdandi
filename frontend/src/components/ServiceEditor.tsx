@@ -1,9 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { ServiceForm, serviceSchema } from "../api/schemas";
 import { servicesQuery } from "../api/services";
+import { professionsQuery } from "../api/professions";
+import { studioQuery } from "../api/studios";
+import { serviceExample } from "../lib/serviceExamples";
 import { FieldError } from "./FieldError";
 
 const numberFields = [
@@ -58,6 +61,12 @@ export function ServiceEditor({ title, defaultValues, save, onClose }: Props) {
 
     const current = useWatch({ control });
 
+    const { data: studio } = useQuery(studioQuery);
+    const { data: professions } = useQuery(professionsQuery);
+    const example = serviceExample(
+        professions?.find((p) => p.professionId === studio?.professionId)?.code,
+    );
+
     async function onSubmit(values: ServiceForm) {
         setFormError("");
         try {
@@ -105,7 +114,7 @@ export function ServiceEditor({ title, defaultValues, save, onClose }: Props) {
                 </label>
                 <input
                     type="text"
-                    placeholder="e.g. Haircut"
+                    placeholder={example.name}
                     autoFocus
                     className={boxClass}
                     {...describe("name")}
@@ -125,7 +134,7 @@ export function ServiceEditor({ title, defaultValues, save, onClose }: Props) {
                 <textarea
                     rows={2}
                     maxLength={500}
-                    placeholder="e.g. wash, cut and styling"
+                    placeholder={example.description}
                     className="textarea w-full border-base-300 focus:border-primary focus:outline-primary"
                     {...describe("description")}
                     {...register("description")}
