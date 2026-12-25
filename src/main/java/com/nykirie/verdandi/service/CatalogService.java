@@ -1,0 +1,54 @@
+package com.nykirie.verdandi.service;
+
+import com.nykirie.verdandi.dto.OfferServiceRequest;
+import com.nykirie.verdandi.dto.OfferedServiceResponse;
+import com.nykirie.verdandi.entity.OfferedService;
+import com.nykirie.verdandi.exception.OfferedServiceNotFoundException;
+import com.nykirie.verdandi.repository.CatalogRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class CatalogService {
+    private final StudioService studioService;
+    private final CatalogRepository repository;
+
+    @Transactional(readOnly = true)
+    public List<OfferedServiceResponse> getAllServices(UUID ownerId) {
+        return repository.findAllByStudioIdOrderBySortOrder(getStudioIdByOwnerId(ownerId)).stream()
+            .map(OfferedServiceResponse::from)
+            .toList();
+    }
+
+    @Transactional
+    public OfferedServiceResponse addNewService(UUID ownerId, OfferServiceRequest request) {
+        UUID studioId = getStudioIdByOwnerId(ownerId);
+        OfferedService service = new OfferedService(studioId, request.name().strip(), request.durationMin(),
+            request.bufferMin(), request.price(), repository.findMaxSortOrder(studioId) + 1);
+        return OfferedServiceResponse.from(repository.save(service));
+    }
+
+    @Transactional
+    public OfferedServiceResponse updateService(UUID ownerId, UUID serviceId, OfferServiceRequest request) {
+        OfferedService service = repository.findByIdAndStudioId(serviceId, getStudioIdByOwnerId(ownerId))
+            .orElseThrow(OfferedServiceNotFoundException::new);
+        apply(service, request);
+        return OfferedServiceResponse.from(service);
+    }
+
+    private void apply(OfferedService service, OfferServiceRequest request) {
+        service.setName(request.name().strip());
+        service.setDurationMin(request.durationMin());
+        service.setBufferMin(request.bufferMin());
+        service.setPrice(request.price());
+    }
+
+    private UUID getStudioIdByOwnerId(UUID ownerId) {
+        return studioService.getStudioForOwner(ownerId).studioId();
+    }
+}
