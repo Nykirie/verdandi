@@ -284,13 +284,22 @@ class CatalogControllerIT extends AbstractPostgresTest {
         assertThat(catalogRepository.findById(id)).map(OfferedService::isActive).contains(true);
     }
 
+    @Test
+    void removeService_whenTheIdIsNotAUuid_returns400() throws Exception {
+        LoggedInUser ana = userWithStudio("ana@example.com", "ana-nails");
+
+        mockMvc.perform(delete(SERVICES_URL + "/abc").session(ana.session()).with(csrf()))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+    }
+
     private ResultActions hide(LoggedInUser user, UUID id) throws Exception {
         return mockMvc.perform(put(SERVICES_URL + "/" + id + "/visibility").session(user.session()).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content("{\"active\":false}"));
     }
 
     private ResultActions reorder(LoggedInUser user, UUID... ids) throws Exception {
-        String json = Arrays.stream(ids).map(id -> "{\"serviceId\":\"%s\"}".formatted(id))
+        String json = Arrays.stream(ids).map("{\"serviceId\":\"%s\"}"::formatted)
             .collect(Collectors.joining(",", "{\"services\":[", "]}"));
         return send(user, json);
     }
