@@ -1,0 +1,37 @@
+import { queryOptions } from "@tanstack/react-query";
+import { getJson, post, put } from "./client";
+import { ServiceForm } from "./schemas";
+
+export type OfferedService = ServiceForm & {
+    id: string;
+    active: boolean;
+    sortOrder: number;
+};
+
+export function getServices(): Promise<OfferedService[]> {
+    return getJson<OfferedService[]>("/api/v1/services");
+}
+
+export function createService(service: ServiceForm): Promise<Response> {
+    return post(
+        "/api/v1/services",
+        JSON.stringify(service),
+        "application/json",
+    );
+}
+
+export function updateService(
+    id: string,
+    service: ServiceForm,
+): Promise<Response> {
+    return put(
+        `/api/v1/services/${id}`,
+        JSON.stringify(service),
+        "application/json",
+    );
+}
+
+export const servicesQuery = queryOptions({
+    queryKey: ["services"],
+    queryFn: getServices,
+});

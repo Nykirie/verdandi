@@ -25,3 +25,25 @@ export const onboardingSchema = z.object({
     nameKind: z.enum(["studio", "personal"]),
 });
 export type OnboardingForm = z.infer<typeof onboardingSchema>;
+
+export const serviceSchema = z.object({
+    name: z
+        .string()
+        .trim()
+        .min(1, "Enter a name.")
+        .max(100, "At most 100 characters."),
+    durationMin: z
+        .number("Enter the duration.")
+        .int("Whole minutes only.")
+        .positive("At least 1 minute."),
+    bufferMin: z
+        .number("Enter the break, or 0.")
+        .int("Whole minutes only.")
+        .nonnegative("Cannot be negative."),
+    price: z
+        .number("Enter a price, or 0.")
+        .nonnegative("Cannot be negative.")
+        .max(99999999.99, "The price is too high.")
+        .multipleOf(0.01, "At most 2 decimals."),
+});
+export type ServiceForm = z.infer<typeof serviceSchema>;
