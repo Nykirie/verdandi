@@ -4,10 +4,12 @@ import com.nykirie.verdandi.AbstractPostgresTest;
 import com.nykirie.verdandi.controller.LoginHelper.LoggedInUser;
 import com.nykirie.verdandi.entity.OfferedService;
 import com.nykirie.verdandi.entity.Profession;
+import com.nykirie.verdandi.entity.ServiceCategory;
 import com.nykirie.verdandi.entity.Studio;
 import com.nykirie.verdandi.repository.AppUserRepository;
 import com.nykirie.verdandi.repository.CatalogRepository;
 import com.nykirie.verdandi.repository.ProfessionRepository;
+import com.nykirie.verdandi.repository.ServiceCategoryRepository;
 import com.nykirie.verdandi.repository.StudioRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,6 +55,8 @@ class CatalogControllerIT extends AbstractPostgresTest {
     private CatalogRepository catalogRepository;
     @Autowired
     private PasswordEncoder passwordEncoder;
+    @Autowired
+    private ServiceCategoryRepository categoryRepository;
 
     private MockMvc mockMvc;
     private LoginHelper loginHelper;
@@ -70,6 +74,7 @@ class CatalogControllerIT extends AbstractPostgresTest {
     @AfterEach
     void cleanUp() {
         catalogRepository.deleteAll();
+        categoryRepository.deleteAll();
         studioRepository.deleteAll();
         appUserRepository.deleteAll();
         if (profession != null) {
@@ -145,21 +150,36 @@ class CatalogControllerIT extends AbstractPostgresTest {
     }
 
     @Test
-    void addService_keepsTheOptionalCategory() throws Exception {
+    void addService_putsItInTheOwnCategory() throws Exception {
         LoggedInUser ana = userWithStudio("ana@example.com", "ana-nails");
+        UUID hands = categoryOf(ana, "Hands");
 
-        add(ana, body("Manicure").replace("}", ",\"category\":\"  Hands \"}"))
+        add(ana, bodyInCategory(hands))
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.category").value("Hands"));
+            .andExpect(jsonPath("$.categoryId").value(hands.toString()));
     }
 
     @Test
-    void addService_whenTheCategoryIsTooLong_returns400() throws Exception {
+    void addService_whenTheCategoryBelongsToAnotherStudio_returns404() throws Exception {
         LoggedInUser ana = userWithStudio("ana@example.com", "ana-nails");
+        LoggedInUser bobi = userWithStudio("bobi@example.com", "bobi-nails");
 
-        add(ana, body("Manicure").replace("}", ",\"category\":\"%s\"}".formatted("a".repeat(51))))
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.fieldErrors[0].field").value("category"));
+        add(bobi, bodyInCategory(categoryOf(ana, "Hands")))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.code").value("CATEGORY_NOT_FOUND"));
+        assertThat(catalogRepository.count()).isZero();
+    }
+
+    @Test
+    void reorderServices_movesAServiceIntoACategory() throws Exception {
+        LoggedInUser ana = userWithStudio("ana@example.com", "ana-nails");
+        UUID hands = categoryOf(ana, "Hands");
+        UUID id = serviceOf(ana);
+
+        send(ana, "{\"services\":[{\"serviceId\":\"%s\",\"categoryId\":\"%s\"}]}".formatted(id, hands))
+            .andExpect(status().isNoContent());
+
+        assertThat(catalogRepository.findById(id)).map(OfferedService::getCategoryId).contains(hands);
     }
 
     @Test
@@ -244,10 +264,23 @@ class CatalogControllerIT extends AbstractPostgresTest {
     }
 
     private ResultActions reorder(LoggedInUser user, UUID... ids) throws Exception {
-        String json = Arrays.stream(ids).map(id -> "\"" + id + "\"")
-            .collect(Collectors.joining(",", "{\"serviceIds\":[", "]}"));
+        String json = Arrays.stream(ids).map(id -> "{\"serviceId\":\"%s\"}".formatted(id))
+            .collect(Collectors.joining(",", "{\"services\":[", "]}"));
+        return send(user, json);
+    }
+
+    private ResultActions send(LoggedInUser user, String json) throws Exception {
         return mockMvc.perform(put(SERVICES_URL + "/order").session(user.session()).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private UUID categoryOf(LoggedInUser user, String name) {
+        UUID studioId = studioRepository.findByOwnerId(user.id()).orElseThrow().getId();
+        return categoryRepository.save(new ServiceCategory(studioId, name, 1)).getId();
+    }
+
+    private static String bodyInCategory(UUID categoryId) {
+        return body("Manicure").replace("}", ",\"categoryId\":\"%s\"}".formatted(categoryId));
     }
 
     private ResultActions remove(LoggedInUser user, UUID id) throws Exception {

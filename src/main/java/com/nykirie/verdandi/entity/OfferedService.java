@@ -30,9 +30,8 @@ public class OfferedService extends AuditableEntity {
     @NotNull
     private String name;
 
-    /** The specialist's own group for the service, e.g. "Manicure"; optional. */
-    @Column(length = 50)
-    private String category;
+    /** The {@link ServiceCategory} of the service; optional. */
+    private UUID categoryId;
 
     /** What the service includes; optional. */
     @Column(length = 500)

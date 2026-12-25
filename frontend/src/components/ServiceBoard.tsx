@@ -1,0 +1,279 @@
+import {
+    closestCenter,
+    type CollisionDetection,
+    DndContext,
+    type DragEndEvent,
+    KeyboardSensor,
+    PointerSensor,
+    pointerWithin,
+    useDroppable,
+    useSensor,
+    useSensors,
+} from "@dnd-kit/core";
+import {
+    arrayMove,
+    SortableContext,
+    sortableKeyboardCoordinates,
+    verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { useQueryClient } from "@tanstack/react-query";
+import { type ReactNode, useState } from "react";
+import {
+    categoriesQuery,
+    type Category,
+    reorderCategories,
+} from "../api/categories";
+import {
+    type OfferedService,
+    reorderServices,
+    servicesQuery,
+} from "../api/services";
+import { CategoryHeader } from "./CategoryHeader";
+import { FieldError } from "./FieldError";
+import { ServiceRow } from "./ServiceRow";
+import { Sortable } from "./Sortable";
+
+type Group = { category: Category | null; items: OfferedService[] };
+
+/** Services by category; the ones without a category come last. */
+function groupServices(
+    categories: Category[],
+    services: OfferedService[],
+): Group[] {
+    const known = new Set(categories.map((c) => c.id));
+    return [
+        ...categories.map((category) => ({
+            category,
+            items: services.filter((s) => s.categoryId === category.id),
+        })),
+        {
+            category: null,
+            items: services.filter(
+                (s) => !s.categoryId || !known.has(s.categoryId),
+            ),
+        },
+    ];
+}
+
+// a category can only land among categories, a service among services and their lists
+const collisionDetection: CollisionDetection = (args) => {
+    const movingCategory = args.active.data.current?.type === "category";
+    const droppableContainers = args.droppableContainers.filter(
+        (c) => (c.data.current?.type === "category") === movingCategory,
+    );
+    const filtered = { ...args, droppableContainers };
+    if (movingCategory || !args.pointerCoordinates)
+        return closestCenter(filtered);
+
+    const under = pointerWithin(filtered);
+    const hits = under.length > 0 ? under : closestCenter(filtered);
+    // a row is more precise than the list around it
+    const row = hits.find((hit) => !String(hit.id).startsWith("list:"));
+    return row ? [row] : hits;
+};
+
+type ListProps = {
+    categoryId: string | null;
+    empty: boolean;
+    children: ReactNode;
+};
+
+function ServiceList({ categoryId, empty, children }: ListProps) {
+    const { setNodeRef, isOver } = useDroppable({
+        id: `list:${categoryId ?? ""}`,
+        data: { type: "list", categoryId },
+    });
+
+    return (
+        <ul
+            ref={setNodeRef}
+            className={`divide-y divide-base-300 rounded-xl border bg-base-100 ${empty ? "border-dashed border-base-300" : "border-base-300"} ${isOver ? "ring-2 ring-primary/40" : ""}`}
+        >
+            {empty ? (
+                <li className="px-4 py-5 text-center text-sm opacity-70">
+                    Drag a service here
+                </li>
+            ) : (
+                children
+            )}
+        </ul>
+    );
+}
+
+type Props = {
+    categories: Category[];
+    services: OfferedService[];
+};
+
+/** The services list, where categories and services can be rearranged by dragging. */
+export function ServiceBoard({ categories, services }: Props) {
+    const queryClient = useQueryClient();
+    const [error, setError] = useState("");
+    const [dragging, setDragging] = useState(false);
+    const sensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+        useSensor(KeyboardSensor, {
+            coordinateGetter: sortableKeyboardCoordinates,
+        }),
+    );
+    const groups = groupServices(categories, services);
+    const movable = categories.length > 0 || services.length > 1;
+
+    async function save(request: () => Promise<Response>) {
+        setError("");
+        try {
+            const response = await request();
+            if (!response.ok) setError("Could not save the new order.");
+        } catch {
+            setError("Cannot reach the server.");
+        }
+        await queryClient.invalidateQueries({
+            queryKey: servicesQuery.queryKey,
+        });
+        await queryClient.invalidateQueries({
+            queryKey: categoriesQuery.queryKey,
+        });
+    }
+
+    function moveCategory(id: string, overId: string) {
+        const ids = categories.map((c) => c.id);
+        const ordered = arrayMove(
+            categories,
+            ids.indexOf(id),
+            ids.indexOf(overId),
+        );
+        // shown at once; the server's answer is fetched right after
+        queryClient.setQueryData(categoriesQuery.queryKey, ordered);
+        save(() => reorderCategories(ordered.map((c) => c.id)));
+    }
+
+    function moveService(
+        id: string,
+        overId: string,
+        categoryId: string | null,
+    ) {
+        const next = groups.map((g) => ({ ...g, items: [...g.items] }));
+        const from = next.find((g) => g.items.some((s) => s.id === id));
+        const to = next.find((g) => (g.category?.id ?? null) === categoryId);
+        if (!from || !to) return;
+        // the position is read before the service is taken out, so moving down works too
+        const overIndex = to.items.findIndex((s) => s.id === overId);
+        const [moved] = from.items.splice(
+            from.items.findIndex((s) => s.id === id),
+            1,
+        );
+        to.items.splice(overIndex < 0 ? to.items.length : overIndex, 0, {
+            ...moved,
+            categoryId,
+        });
+        const ordered = next.flatMap((g) => g.items);
+        queryClient.setQueryData(servicesQuery.queryKey, ordered);
+        save(() =>
+            reorderServices(
+                ordered.map((s) => ({
+                    serviceId: s.id,
+                    categoryId: s.categoryId ?? null,
+                })),
+            ),
+        );
+    }
+
+    function onDragEnd({ active, over }: DragEndEvent) {
+        setDragging(false);
+        if (!over || active.id === over.id) return;
+        if (active.data.current?.type === "category") {
+            moveCategory(String(active.id), String(over.id));
+        } else {
+            moveService(
+                String(active.id),
+                String(over.id),
+                over.data.current?.categoryId ?? null,
+            );
+        }
+    }
+
+    const list = ({ category, items }: Group) => (
+        <SortableContext
+            items={items.map((s) => s.id)}
+            strategy={verticalListSortingStrategy}
+        >
+            <ServiceList
+                categoryId={category?.id ?? null}
+                empty={items.length === 0}
+            >
+                {items.map((service) => (
+                    <ServiceRow
+                        key={service.id}
+                        service={service}
+                        categoryId={category?.id ?? null}
+                        movable={movable}
+                    />
+                ))}
+            </ServiceList>
+        </SortableContext>
+    );
+
+    return (
+        <DndContext
+            sensors={sensors}
+            collisionDetection={collisionDetection}
+            onDragStart={({ active }) =>
+                setDragging(active.data.current?.type === "service")
+            }
+            onDragCancel={() => setDragging(false)}
+            onDragEnd={onDragEnd}
+        >
+            <FieldError message={error} className="mt-4 text-sm" />
+
+            <SortableContext
+                items={categories.map((c) => c.id)}
+                strategy={verticalListSortingStrategy}
+            >
+                {groups.map((group) => {
+                    const { category, items } = group;
+                    if (category) {
+                        return (
+                            <Sortable
+                                key={category.id}
+                                id={category.id}
+                                as="section"
+                                data={{
+                                    type: "category",
+                                    categoryId: category.id,
+                                }}
+                                label={`Move category ${category.name}`}
+                                disabled={categories.length < 2}
+                                className="mt-4"
+                            >
+                                {(handle) => (
+                                    <>
+                                        <CategoryHeader
+                                            category={category}
+                                            handle={handle}
+                                        />
+                                        {list(group)}
+                                    </>
+                                )}
+                            </Sortable>
+                        );
+                    }
+                    // without categories there is one plain list; with them, "Other"
+                    // shows when it has services or one is being dragged
+                    const hidden =
+                        items.length === 0 &&
+                        (categories.length === 0 || !dragging);
+                    return hidden ? null : (
+                        <section key="other" className="mt-4">
+                            {categories.length > 0 && (
+                                <h2 className="mb-2 px-1 text-sm! opacity-70">
+                                    Other
+                                </h2>
+                            )}
+                            {list(group)}
+                        </section>
+                    );
+                })}
+            </SortableContext>
+        </DndContext>
+    );
+}

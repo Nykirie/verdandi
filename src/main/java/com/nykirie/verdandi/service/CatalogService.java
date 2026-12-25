@@ -5,9 +5,12 @@ import com.nykirie.verdandi.dto.OfferedServiceResponse;
 import com.nykirie.verdandi.dto.ReorderServicesRequest;
 import com.nykirie.verdandi.dto.ServiceTemplateResponse;
 import com.nykirie.verdandi.entity.OfferedService;
+import com.nykirie.verdandi.entity.ServiceCategory;
+import com.nykirie.verdandi.exception.CategoryNotFoundException;
 import com.nykirie.verdandi.exception.OfferedServiceNotFoundException;
 import com.nykirie.verdandi.exception.ServiceListChangedException;
 import com.nykirie.verdandi.repository.CatalogRepository;
+import com.nykirie.verdandi.repository.ServiceCategoryRepository;
 import com.nykirie.verdandi.repository.ServiceTemplateRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -26,6 +29,7 @@ public class CatalogService {
     private final StudioService studioService;
     private final CatalogRepository repository;
     private final ServiceTemplateRepository templateRepository;
+    private final ServiceCategoryRepository categoryRepository;
 
     @Transactional(readOnly = true)
     public List<OfferedServiceResponse> getAllServices(UUID ownerId) {
@@ -47,7 +51,7 @@ public class CatalogService {
         UUID studioId = getStudioIdByOwnerId(ownerId);
         OfferedService service = new OfferedService(studioId, request.name().strip(), request.durationMin(),
             request.bufferMin(), request.price(), repository.findMaxSortOrder(studioId) + 1);
-        service.setCategory(blankToNull(request.category()));
+        service.setCategoryId(ownCategory(studioId, request.categoryId()));
         service.setDescription(blankToNull(request.description()));
         return OfferedServiceResponse.from(repository.save(service));
     }
@@ -57,7 +61,7 @@ public class CatalogService {
         OfferedService service = repository.findByIdAndStudioId(serviceId, getStudioIdByOwnerId(ownerId))
             .orElseThrow(OfferedServiceNotFoundException::new);
         service.setName(request.name().strip());
-        service.setCategory(blankToNull(request.category()));
+        service.setCategoryId(ownCategory(service.getStudioId(), request.categoryId()));
         service.setDescription(blankToNull(request.description()));
         service.setDurationMin(request.durationMin());
         service.setBufferMin(request.bufferMin());
@@ -74,10 +78,10 @@ public class CatalogService {
 
     @Transactional
     public void reorderServices(UUID ownerId, ReorderServicesRequest request) {
-        Map<UUID, OfferedService> services = repository
-            .findAllByStudioIdOrderBySortOrder(getStudioIdByOwnerId(ownerId)).stream()
+        UUID studioId = getStudioIdByOwnerId(ownerId);
+        Map<UUID, OfferedService> services = repository.findAllByStudioIdOrderBySortOrder(studioId).stream()
             .collect(Collectors.toMap(OfferedService::getId, Function.identity()));
-        List<UUID> ids = request.serviceIds();
+        List<UUID> ids = request.services().stream().map(ReorderServicesRequest.Position::serviceId).toList();
         if (!services.keySet().containsAll(ids)) {
             throw new OfferedServiceNotFoundException();
         }
@@ -85,9 +89,26 @@ public class CatalogService {
         if (ids.size() != services.size() || Set.copyOf(ids).size() != ids.size()) {
             throw new ServiceListChangedException();
         }
-        for (int position = 0; position < ids.size(); position++) {
-            services.get(ids.get(position)).setSortOrder(position + 1);
+        Set<UUID> categoryIds = categoryRepository.findAllByStudioIdOrderBySortOrder(studioId).stream()
+            .map(ServiceCategory::getId)
+            .collect(Collectors.toSet());
+        int sortOrder = 0;
+        for (ReorderServicesRequest.Position position : request.services()) {
+            if (position.categoryId() != null && !categoryIds.contains(position.categoryId())) {
+                throw new CategoryNotFoundException();
+            }
+            OfferedService service = services.get(position.serviceId());
+            service.setCategoryId(position.categoryId());
+            service.setSortOrder(++sortOrder);
         }
+    }
+
+    /** Returns the id if the category is this studio's; {@code null} stays {@code null}. */
+    private UUID ownCategory(UUID studioId, UUID categoryId) {
+        if (categoryId != null && categoryRepository.findByIdAndStudioId(categoryId, studioId).isEmpty()) {
+            throw new CategoryNotFoundException();
+        }
+        return categoryId;
     }
 
     /** A blank optional text is the same as none. */

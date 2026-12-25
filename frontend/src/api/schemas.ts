@@ -33,7 +33,7 @@ export const serviceSchema = z.object({
         .min(1, "Enter a name.")
         .max(100, "At most 100 characters."),
     // both optional; the server sends null when there is none
-    category: z.string().max(50, "At most 50 characters.").nullish(),
+    categoryId: z.string().nullish(),
     description: z.string().max(500, "At most 500 characters.").nullish(),
     durationMin: z
         .number("Enter the duration.")

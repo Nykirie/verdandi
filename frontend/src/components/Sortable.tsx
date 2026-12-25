@@ -1,72 +1,28 @@
-import {
-    closestCenter,
-    DndContext,
-    KeyboardSensor,
-    PointerSensor,
-    useSensor,
-    useSensors,
-} from "@dnd-kit/core";
-import {
-    arrayMove,
-    SortableContext,
-    sortableKeyboardCoordinates,
-    useSortable,
-    verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
+import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
 import type { ReactNode } from "react";
 
-type ListProps = {
-    ids: string[];
-    onMove: (ids: string[]) => void;
-    children: ReactNode;
-};
-
-/** A vertical list whose Sortable children can be dragged by mouse, finger or keyboard. */
-export function SortableList({ ids, onMove, children }: ListProps) {
-    const sensors = useSensors(
-        useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-        useSensor(KeyboardSensor, {
-            coordinateGetter: sortableKeyboardCoordinates,
-        }),
-    );
-
-    return (
-        <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={({ active, over }) => {
-                if (!over || active.id === over.id) return;
-                const from = ids.indexOf(String(active.id));
-                const to = ids.indexOf(String(over.id));
-                onMove(arrayMove(ids, from, to));
-            }}
-        >
-            <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-                {children}
-            </SortableContext>
-        </DndContext>
-    );
-}
-
-type ItemProps = {
+type Props = {
     id: string;
     as: "li" | "section";
+    data: { type: "service" | "category"; categoryId: string | null };
     label: string;
     disabled: boolean;
     className?: string;
     children: (handle: ReactNode) => ReactNode;
 };
 
+/** An item of a sortable list that can be dragged by mouse, finger or keyboard. */
 export function Sortable({
     id,
     as: Tag,
+    data,
     label,
     disabled,
     className = "",
     children,
-}: ItemProps) {
+}: Props) {
     const {
         attributes,
         listeners,
@@ -75,7 +31,7 @@ export function Sortable({
         transform,
         transition,
         isDragging,
-    } = useSortable({ id, disabled });
+    } = useSortable({ id, data, disabled });
 
     // dragging only from the handle, so the page can still be scrolled with a finger
     const handle = !disabled && (

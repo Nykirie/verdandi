@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { ServiceForm, serviceSchema } from "../api/schemas";
 import { servicesQuery } from "../api/services";
+import { categoriesQuery } from "../api/categories";
 import { professionsQuery } from "../api/professions";
 import { studioQuery } from "../api/studios";
 import { serviceExample } from "../lib/serviceExamples";
@@ -61,11 +62,7 @@ export function ServiceEditor({ title, defaultValues, save, onClose }: Props) {
 
     const current = useWatch({ control });
 
-    const { data: services } = useQuery(servicesQuery);
-    // the categories already in use, to be picked with one tap
-    const categories = [
-        ...new Set((services ?? []).flatMap((s) => s.category || [])),
-    ];
+    const { data: categories = [] } = useQuery(categoriesQuery);
 
     const { data: studio } = useQuery(studioQuery);
     const { data: professions } = useQuery(professionsQuery);
@@ -129,47 +126,42 @@ export function ServiceEditor({ title, defaultValues, save, onClose }: Props) {
                 {errorUnder("name")}
             </div>
 
-            <div>
-                <label
-                    htmlFor={`${id}-category`}
-                    className="mb-1 block text-sm font-semibold"
-                >
-                    Category{" "}
-                    <span className="font-normal opacity-70">(optional)</span>
-                </label>
-                <input
-                    type="text"
-                    maxLength={50}
-                    placeholder={example.category}
-                    className={boxClass}
-                    {...describe("category")}
-                    {...register("category")}
-                />
-                {errorUnder("category")}
-                {categories.length > 0 && (
+            {categories.length > 0 && (
+                <div>
+                    <p className="mb-1 text-sm font-semibold">
+                        Category{" "}
+                        <span className="font-normal opacity-70">
+                            (optional)
+                        </span>
+                    </p>
                     <div
-                        className="mt-2 flex flex-wrap gap-1"
+                        className="flex flex-wrap gap-1"
                         role="group"
-                        aria-label="Your categories"
+                        aria-label="Category"
                     >
-                        {categories.map((category) => (
-                            <button
-                                key={category}
-                                type="button"
-                                className={`btn h-10 rounded-full shadow-none btn-sm sm:h-7 ${current.category === category ? "border-primary bg-primary/10 text-primary" : "border-transparent bg-base-200/60"}`}
-                                aria-pressed={current.category === category}
-                                onClick={() =>
-                                    setValue("category", category, {
-                                        shouldValidate: true,
-                                    })
-                                }
-                            >
-                                {category}
-                            </button>
-                        ))}
+                        {categories.map((category) => {
+                            const chosen = current.categoryId === category.id;
+                            return (
+                                <button
+                                    key={category.id}
+                                    type="button"
+                                    className={`btn h-10 rounded-full shadow-none btn-sm sm:h-7 ${chosen ? "border-primary bg-primary/10 text-primary" : "border-transparent bg-base-200/60"}`}
+                                    aria-pressed={chosen}
+                                    // a second tap takes the service out of the category
+                                    onClick={() =>
+                                        setValue(
+                                            "categoryId",
+                                            chosen ? null : category.id,
+                                        )
+                                    }
+                                >
+                                    {category.name}
+                                </button>
+                            );
+                        })}
                     </div>
-                )}
-            </div>
+                </div>
+            )}
 
             <div>
                 <label
