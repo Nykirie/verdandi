@@ -1,0 +1,2 @@
+ALTER TABLE service_category
+  ADD COLUMN active BOOLEAN NOT NULL DEFAULT TRUE;

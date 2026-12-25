@@ -184,34 +184,32 @@ class StudioControllerIT extends AbstractPostgresTest {
     }
 
     @Test
-    void getAllStudios_whenNotLoggedIn_returns401() throws Exception {
+    void getStudio_whenNotLoggedIn_returns401() throws Exception {
         mockMvc.perform(get(STUDIOS_URL))
             .andExpect(status().isUnauthorized())
             .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
     }
 
     @Test
-    void getAllStudios_whenOwnerHasNoStudio_returnsAnEmptyList() throws Exception {
+    void getStudio_whenOwnerHasNoStudio_returns404() throws Exception {
         LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
 
         mockMvc.perform(get(STUDIOS_URL).session(ana.session()))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$").isEmpty());
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.code").value("STUDIO_NOT_FOUND"));
     }
 
     @Test
-    void getAllStudios_returnsOnlyTheStudiosOfTheLoggedInUser() throws Exception {
+    void getStudio_returnsOnlyTheStudioOfTheLoggedInUser() throws Exception {
         LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
         LoggedInUser bobi = loginHelper.logInAsSpecialist("bobi@example.com");
         createStudio(ana, "Мария Ногти", profession.getId()).andExpect(status().isCreated());
 
         mockMvc.perform(get(STUDIOS_URL).session(ana.session()))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.length()").value(1))
-            .andExpect(jsonPath("$[0].slug").value("maria-nogti"));
+            .andExpect(jsonPath("$.slug").value("maria-nogti"));
         mockMvc.perform(get(STUDIOS_URL).session(bobi.session()))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$").isEmpty());
+            .andExpect(status().isNotFound());
     }
 
     private ResultActions createPersonalStudio(LoggedInUser user, String name, UUID professionId) throws Exception {

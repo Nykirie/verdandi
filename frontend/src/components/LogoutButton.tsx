@@ -18,7 +18,7 @@ export function LogoutButton({ className }: { className: string }) {
 
     return (
         <button onClick={handleLogout} className={`btn btn-ghost ${className}`}>
-            <LogOut size={20} /> Log out
+            <LogOut size={18} strokeWidth={1.5} /> Log out
         </button>
     );
 }

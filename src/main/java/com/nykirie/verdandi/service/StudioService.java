@@ -5,12 +5,12 @@ import com.nykirie.verdandi.dto.ProfessionResponse;
 import com.nykirie.verdandi.dto.StudioResponse;
 import com.nykirie.verdandi.entity.Studio;
 import com.nykirie.verdandi.exception.StudioLimitException;
+import com.nykirie.verdandi.exception.StudioNotFoundException;
 import com.nykirie.verdandi.repository.StudioRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -21,8 +21,10 @@ public class StudioService {
     private final SlugGenerator slugGenerator;
     private final ProfessionService professionService;
 
-    public List<StudioResponse> getAllStudiosForOwner(UUID ownerId) {
-        return repository.findAllByOwnerId(ownerId).stream().map(StudioResponse::from).toList();
+    public StudioResponse getStudioForOwner(UUID ownerId) {
+        Studio studio = repository.findByOwnerId(ownerId)
+            .orElseThrow(StudioNotFoundException::new);
+        return StudioResponse.from(studio);
     }
 
     @Transactional

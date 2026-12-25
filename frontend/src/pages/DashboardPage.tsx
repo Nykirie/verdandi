@@ -1,10 +1,9 @@
 import { CalendarDays } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { studiosQuery } from "../api/studios";
+import { studioQuery } from "../api/studios";
 
 export function DashboardPage() {
-    const { data: studios } = useQuery(studiosQuery);
-    const studio = studios?.[0];
+    const { data: studio } = useQuery(studioQuery);
 
     const now = new Date();
     const today = now.toLocaleDateString("en-GB", {

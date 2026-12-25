@@ -44,3 +44,7 @@ logs/
 application-local.properties
 application-local.yml
 /.claude/
+/.impeccable/
+/.github/agents/
+/.github/hooks/
+/.github/skills/

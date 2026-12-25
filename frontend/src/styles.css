@@ -13,11 +13,17 @@
   --color-base-content: #3f2a22;
   --color-primary: #85573f;
   --color-primary-content: #fdf9f5;
+  --color-error: #b91c1c;
+  --color-error-content: #fdf9f5;
   --radius-field: 0.75rem;
 }
 @layer base {
   h1,
-  h2,
+  h2 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
   .brand {
     font-family: "Cormorant Garamond", serif;
     font-size: 2rem;

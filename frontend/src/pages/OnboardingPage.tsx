@@ -5,7 +5,6 @@ import {
     Ellipsis,
     Flower2,
     Hand,
-    Info,
     type LucideIcon,
     Scissors,
     Sparkles,
@@ -19,7 +18,7 @@ import { type OnboardingForm, onboardingSchema } from "../api/schemas";
 import { previewSlug } from "../lib/previewSlug";
 import { professionsQuery } from "../api/professions";
 import { FieldError } from "../components/FieldError";
-import { createStudio, studiosQuery } from "../api/studios";
+import { createStudio, studioQuery } from "../api/studios";
 
 const OTHER_PROFESSION = "Other";
 const OTHER_CODE = "OTHER";
@@ -45,7 +44,7 @@ export function OnboardingPage() {
     const queryClient = useQueryClient();
     const [formError, setFormError] = useState("");
 
-    const { data: studios } = useQuery(studiosQuery);
+    const { data: studio } = useQuery(studioQuery);
     const { data: professions, isPending: professionsPending } =
         useQuery(professionsQuery);
 
@@ -54,7 +53,7 @@ export function OnboardingPage() {
         handleSubmit,
         setError,
         watch,
-        formState: { errors, isSubmitting, isValid },
+        formState: { errors, isSubmitting, isSubmitSuccessful, isValid },
     } = useForm<OnboardingForm>({
         resolver: zodResolver(onboardingSchema),
         mode: "onChange",
@@ -64,8 +63,14 @@ export function OnboardingPage() {
     const name = watch("studioName") ?? "";
     const professionId = watch("professionId");
 
-    // A user who already has a studio has nothing to set up here.
-    if (studios && studios.length > 0) return <Navigate to="/" replace />;
+    // A user who already has a studio has nothing to set up here; one who has
+    // just created it goes on to step 2.
+    if (studio) {
+        const justCreated = isSubmitting || isSubmitSuccessful;
+        return (
+            <Navigate to={justCreated ? "/onboarding/services" : "/"} replace />
+        );
+    }
 
     // "Other" always goes last; the rest are sorted by name.
     const sortedProfessions = [...(professions ?? [])].sort((a, b) => {
@@ -94,9 +99,9 @@ export function OnboardingPage() {
             );
             if (response.ok) {
                 await queryClient.invalidateQueries({
-                    queryKey: studiosQuery.queryKey,
+                    queryKey: studioQuery.queryKey,
                 });
-                navigate("/", { replace: true });
+                navigate("/onboarding/services", { replace: true });
             } else if (response.status === 409) {
                 const body = await response.json();
                 if (body.code === "SLUG_RESERVED") {
@@ -133,7 +138,7 @@ export function OnboardingPage() {
 
             <div className="mt-6 rounded-3xl border border-base-200 bg-base-100 p-6 shadow-sm sm:p-8">
                 <p className="text-center text-xs font-semibold tracking-wide uppercase opacity-60">
-                    Step 1 of 1
+                    Step 1 of 2
                 </p>
                 <h1 className="mt-1 text-center text-3xl">
                     Set up your studio
@@ -196,7 +201,7 @@ export function OnboardingPage() {
 
                     <fieldset>
                         <legend className="mb-2 text-sm font-semibold">
-                            How should clients find you?
+                            Name your page
                         </legend>
                         <div className="grid grid-cols-2 gap-3">
                             <label className="relative block">
@@ -211,10 +216,10 @@ export function OnboardingPage() {
                                 </span>
                                 <span className={cardClass}>
                                     <span className="font-semibold">
-                                        A studio name
+                                        Use my studio name
                                     </span>
                                     <span className="text-xs opacity-70">
-                                        e.g. Maria Nails
+                                        Your brand, as it is
                                     </span>
                                 </span>
                             </label>
@@ -230,10 +235,12 @@ export function OnboardingPage() {
                                 </span>
                                 <span className={cardClass}>
                                     <span className="font-semibold">
-                                        My own name
+                                        Use my name
                                     </span>
                                     <span className="text-xs opacity-70">
-                                        e.g. Maria Petrova
+                                        {profession?.code === OTHER_CODE
+                                            ? "Your own name"
+                                            : "We add your profession to the address"}
                                     </span>
                                 </span>
                             </label>
@@ -272,20 +279,6 @@ export function OnboardingPage() {
                             className="text-sm"
                         />
                         <div className="flex flex-col gap-1.5 rounded-xl bg-base-200 px-3 py-2">
-                            {baseSlug && suffix && (
-                                <p
-                                    className="flex items-center gap-1.5 text-xs text-primary"
-                                    role="note"
-                                >
-                                    <Info
-                                        size={13}
-                                        className="shrink-0"
-                                        aria-hidden
-                                    />
-                                    We add your profession to keep personal
-                                    addresses unique.
-                                </p>
-                            )}
                             <p className="text-sm break-all">
                                 <span className="opacity-60">Your page: </span>
                                 <span className="font-semibold">
