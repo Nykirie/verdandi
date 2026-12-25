@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { ServiceForm, serviceSchema } from "../api/schemas";
 import { servicesQuery } from "../api/services";
@@ -33,19 +33,36 @@ const numberFields = [
 
 const boxClass =
     "input h-10 w-full border-base-300 focus-within:border-primary focus-within:outline-primary focus:border-primary focus:outline-primary sm:h-9";
+// labels are small capitals, so they never look like something typed
+const labelClass = "mb-1.5 block text-xs font-bold tracking-wide uppercase";
+const optionalClass = "font-normal normal-case opacity-70";
+// white until picked, then filled
+const chipClass = (chosen: boolean) =>
+    `btn h-10 rounded-full shadow-none btn-sm sm:h-7 ${chosen ? "btn-primary" : "border-base-300 bg-base-100 font-normal"}`;
 // the unit inside the box replaces the browser's up and down arrows
 const numberClass =
     "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none";
 
 type Props = {
     title: string;
-    defaultValues?: ServiceForm;
+    defaultValues?: Partial<ServiceForm>;
     save: (values: ServiceForm) => Promise<Response>;
     onClose: () => void;
+    /** Offered only for a service that already exists. */
+    onRemove?: () => void;
+    /** Settings that apply at once, shown under the title. */
+    children?: ReactNode;
 };
 
 /** The form for adding a service and for editing one. */
-export function ServiceEditor({ title, defaultValues, save, onClose }: Props) {
+export function ServiceEditor({
+    title,
+    defaultValues,
+    save,
+    onClose,
+    onRemove,
+    children,
+}: Props) {
     const id = useId();
     const [formError, setFormError] = useState("");
     const queryClient = useQueryClient();
@@ -102,17 +119,17 @@ export function ServiceEditor({ title, defaultValues, save, onClose }: Props) {
 
     return (
         <form
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-5 bg-base-200 p-4"
             onSubmit={handleSubmit(onSubmit)}
             noValidate
         >
-            <p className="font-semibold">{title}</p>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <p className="text-lg font-bold">{title}</p>
+                {children}
+            </div>
 
             <div>
-                <label
-                    htmlFor={`${id}-name`}
-                    className="mb-1 block text-sm font-semibold"
-                >
+                <label htmlFor={`${id}-name`} className={labelClass}>
                     Name
                 </label>
                 <input
@@ -128,11 +145,9 @@ export function ServiceEditor({ title, defaultValues, save, onClose }: Props) {
 
             {categories.length > 0 && (
                 <div>
-                    <p className="mb-1 text-sm font-semibold">
+                    <p className={labelClass}>
                         Category{" "}
-                        <span className="font-normal opacity-70">
-                            (optional)
-                        </span>
+                        <span className={optionalClass}>(optional)</span>
                     </p>
                     <div
                         className="flex flex-wrap gap-1"
@@ -145,7 +160,7 @@ export function ServiceEditor({ title, defaultValues, save, onClose }: Props) {
                                 <button
                                     key={category.id}
                                     type="button"
-                                    className={`btn h-10 rounded-full shadow-none btn-sm sm:h-7 ${chosen ? "border-primary bg-primary/10 text-primary" : "border-transparent bg-base-200/60"}`}
+                                    className={chipClass(chosen)}
                                     aria-pressed={chosen}
                                     // a second tap takes the service out of the category
                                     onClick={() =>
@@ -164,18 +179,15 @@ export function ServiceEditor({ title, defaultValues, save, onClose }: Props) {
             )}
 
             <div>
-                <label
-                    htmlFor={`${id}-description`}
-                    className="mb-1 block text-sm font-semibold"
-                >
+                <label htmlFor={`${id}-description`} className={labelClass}>
                     What's included{" "}
-                    <span className="font-normal opacity-70">(optional)</span>
+                    <span className={optionalClass}>(optional)</span>
                 </label>
                 <textarea
                     rows={2}
                     maxLength={500}
                     placeholder={example.description}
-                    className="textarea w-full border-base-300 focus:border-primary focus:outline-primary"
+                    className="textarea w-full border-base-300 bg-base-100 focus:border-primary focus:outline-primary"
                     {...describe("description")}
                     {...register("description")}
                 />
@@ -185,10 +197,7 @@ export function ServiceEditor({ title, defaultValues, save, onClose }: Props) {
             <div className="grid gap-4 sm:grid-cols-3 sm:gap-3">
                 {numberFields.map(({ name, label, unit, quickValues }) => (
                     <div key={name}>
-                        <label
-                            htmlFor={`${id}-${name}`}
-                            className="mb-1 block text-sm font-semibold"
-                        >
+                        <label htmlFor={`${id}-${name}`} className={labelClass}>
                             {label}
                         </label>
                         <div className={boxClass}>
@@ -210,7 +219,7 @@ export function ServiceEditor({ title, defaultValues, save, onClose }: Props) {
                                 <button
                                     key={value}
                                     type="button"
-                                    className={`btn h-10 rounded-full px-0 shadow-none btn-sm sm:h-7 ${current[name] === value ? "border-primary bg-primary/10 text-primary" : "border-transparent bg-base-200/60"}`}
+                                    className={`px-0 ${chipClass(current[name] === value)}`}
                                     aria-pressed={current[name] === value}
                                     onClick={() =>
                                         setValue(name, value, {
@@ -230,6 +239,21 @@ export function ServiceEditor({ title, defaultValues, save, onClose }: Props) {
             <FieldError message={formError} />
 
             <div className="flex justify-end gap-2">
+                {onRemove && (
+                    <button
+                        type="button"
+                        className="btn mr-auto h-10 rounded-full btn-ghost text-error sm:h-9"
+                        onClick={onRemove}
+                    >
+                        <span>
+                            Remove
+                            <span className="sr-only sm:not-sr-only">
+                                {" "}
+                                service
+                            </span>
+                        </span>
+                    </button>
+                )}
                 <button
                     type="button"
                     className="btn h-10 rounded-full btn-ghost sm:h-9"

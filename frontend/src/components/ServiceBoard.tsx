@@ -16,6 +16,7 @@ import {
     sortableKeyboardCoordinates,
     verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import { Plus } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import {
@@ -24,36 +25,17 @@ import {
     reorderCategories,
 } from "../api/categories";
 import {
+    createService,
     type OfferedService,
     reorderServices,
     servicesQuery,
 } from "../api/services";
+import { type Group, groupServices } from "../lib/serviceList";
 import { CategoryHeader } from "./CategoryHeader";
+import { ServiceEditor } from "./ServiceEditor";
 import { FieldError } from "./FieldError";
 import { ServiceRow } from "./ServiceRow";
 import { Sortable } from "./Sortable";
-
-type Group = { category: Category | null; items: OfferedService[] };
-
-/** Services by category; the ones without a category come last. */
-function groupServices(
-    categories: Category[],
-    services: OfferedService[],
-): Group[] {
-    const known = new Set(categories.map((c) => c.id));
-    return [
-        ...categories.map((category) => ({
-            category,
-            items: services.filter((s) => s.categoryId === category.id),
-        })),
-        {
-            category: null,
-            items: services.filter(
-                (s) => !s.categoryId || !known.has(s.categoryId),
-            ),
-        },
-    ];
-}
 
 // a category can only land among categories, a service among services and their lists
 const collisionDetection: CollisionDetection = (args) => {
@@ -75,10 +57,11 @@ const collisionDetection: CollisionDetection = (args) => {
 type ListProps = {
     categoryId: string | null;
     empty: boolean;
+    reordering: boolean;
     children: ReactNode;
 };
 
-function ServiceList({ categoryId, empty, children }: ListProps) {
+function ServiceList({ categoryId, empty, reordering, children }: ListProps) {
     const { setNodeRef, isOver } = useDroppable({
         id: `list:${categoryId ?? ""}`,
         data: { type: "list", categoryId },
@@ -87,10 +70,10 @@ function ServiceList({ categoryId, empty, children }: ListProps) {
     return (
         <ul
             ref={setNodeRef}
-            className={`divide-y divide-base-300 rounded-xl border bg-base-100 ${empty ? "border-dashed border-base-300" : "border-base-300"} ${isOver ? "ring-2 ring-primary/40" : ""}`}
+            className={`divide-y divide-base-300 overflow-hidden rounded-b-xl ${isOver ? "ring-2 ring-primary/40 ring-inset" : ""}`}
         >
-            {empty ? (
-                <li className="px-4 py-5 text-center text-sm opacity-70">
+            {empty && reordering ? (
+                <li className="px-4 py-4 text-center text-sm opacity-70">
                     Drag a service here
                 </li>
             ) : (
@@ -100,13 +83,52 @@ function ServiceList({ categoryId, empty, children }: ListProps) {
     );
 }
 
+/** A new service that starts in the category it was added from. */
+function AddToCategory({ category }: { category: Category }) {
+    const [open, setOpen] = useState(false);
+
+    // the button stays, so a second click closes the form
+    return (
+        <>
+            <button
+                type="button"
+                className={`flex h-11 w-full cursor-pointer items-center gap-2 border-t border-base-300 px-4 text-sm text-primary hover:bg-base-200/50 ${open ? "bg-base-200" : "rounded-b-xl"}`}
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+            >
+                <Plus
+                    size={16}
+                    strokeWidth={1.5}
+                    className={open ? "rotate-45" : ""}
+                />
+                {open ? "Close" : "Add service"}
+                <span className="sr-only">in {category.name}</span>
+            </button>
+            {open && (
+                <div className="overflow-hidden rounded-b-xl">
+                    <ServiceEditor
+                        title={`New service in ${category.name}`}
+                        defaultValues={{
+                            bufferMin: 0,
+                            categoryId: category.id,
+                        }}
+                        save={createService}
+                        onClose={() => setOpen(false)}
+                    />
+                </div>
+            )}
+        </>
+    );
+}
+
 type Props = {
     categories: Category[];
     services: OfferedService[];
+    reordering: boolean;
 };
 
 /** The services list, where categories and services can be rearranged by dragging. */
-export function ServiceBoard({ categories, services }: Props) {
+export function ServiceBoard({ categories, services, reordering }: Props) {
     const queryClient = useQueryClient();
     const [error, setError] = useState("");
     const [dragging, setDragging] = useState(false);
@@ -117,7 +139,6 @@ export function ServiceBoard({ categories, services }: Props) {
         }),
     );
     const groups = groupServices(categories, services);
-    const movable = categories.length > 0 || services.length > 1;
 
     async function save(request: () => Promise<Response>) {
         setError("");
@@ -200,13 +221,14 @@ export function ServiceBoard({ categories, services }: Props) {
             <ServiceList
                 categoryId={category?.id ?? null}
                 empty={items.length === 0}
+                reordering={reordering}
             >
                 {items.map((service) => (
                     <ServiceRow
                         key={service.id}
                         service={service}
                         categoryId={category?.id ?? null}
-                        movable={movable}
+                        reordering={reordering}
                     />
                 ))}
             </ServiceList>
@@ -242,8 +264,8 @@ export function ServiceBoard({ categories, services }: Props) {
                                     categoryId: category.id,
                                 }}
                                 label={`Move category ${category.name}`}
-                                disabled={categories.length < 2}
-                                className="mt-4"
+                                disabled={!reordering}
+                                className="mt-4 rounded-xl border border-base-300 bg-base-100"
                             >
                                 {(handle) => (
                                     <>
@@ -251,7 +273,20 @@ export function ServiceBoard({ categories, services }: Props) {
                                             category={category}
                                             handle={handle}
                                         />
-                                        {list(group)}
+                                        <div
+                                            className={
+                                                items.length > 0 || reordering
+                                                    ? "border-t border-base-300"
+                                                    : ""
+                                            }
+                                        >
+                                            {list(group)}
+                                        </div>
+                                        {!reordering && (
+                                            <AddToCategory
+                                                category={category}
+                                            />
+                                        )}
                                     </>
                                 )}
                             </Sortable>
@@ -263,10 +298,13 @@ export function ServiceBoard({ categories, services }: Props) {
                         items.length === 0 &&
                         (categories.length === 0 || !dragging);
                     return hidden ? null : (
-                        <section key="other" className="mt-4">
+                        <section
+                            key="other"
+                            className="mt-4 rounded-xl border border-base-300 bg-base-100"
+                        >
                             {categories.length > 0 && (
-                                <h2 className="mb-2 px-1 text-sm! opacity-70">
-                                    Other
+                                <h2 className="flex min-h-12 items-center rounded-t-xl border-b border-base-300 bg-base-200 px-4 text-base!">
+                                    No category
                                 </h2>
                             )}
                             {list(group)}

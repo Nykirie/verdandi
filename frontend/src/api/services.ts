@@ -31,6 +31,17 @@ export function updateService(
     );
 }
 
+export function setServiceVisibility(
+    id: string,
+    active: boolean,
+): Promise<Response> {
+    return put(
+        `/api/v1/services/${id}/visibility`,
+        JSON.stringify({ active }),
+        "application/json",
+    );
+}
+
 export function removeService(id: string): Promise<Response> {
     return del(`/api/v1/services/${id}`);
 }

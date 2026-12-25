@@ -3,6 +3,7 @@ package com.nykirie.verdandi.service;
 import com.nykirie.verdandi.dto.ReorderCategoriesRequest;
 import com.nykirie.verdandi.dto.ServiceCategoryRequest;
 import com.nykirie.verdandi.dto.ServiceCategoryResponse;
+import com.nykirie.verdandi.dto.VisibilityRequest;
 import com.nykirie.verdandi.entity.ServiceCategory;
 import com.nykirie.verdandi.exception.CategoryExistsException;
 import com.nykirie.verdandi.exception.CategoryNotFoundException;
@@ -56,6 +57,11 @@ public class CategoryService {
         }
         category.setName(name);
         return ServiceCategoryResponse.from(category);
+    }
+
+    @Transactional
+    public void setCategoryVisibility(UUID ownerId, UUID categoryId, VisibilityRequest request) {
+        find(getStudioIdByOwnerId(ownerId), categoryId).setActive(request.active());
     }
 
     /** The services of the category stay, without a category. */

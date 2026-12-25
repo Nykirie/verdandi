@@ -1,11 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Pencil, Trash2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { CategoryMenu } from "./CategoryMenu";
 import {
     categoriesQuery,
     type Category,
     removeCategory,
     renameCategory,
+    setCategoryVisibility,
 } from "../api/categories";
 import { servicesQuery } from "../api/services";
 import { CategoryForm } from "./CategoryForm";
@@ -28,6 +29,20 @@ export function CategoryHeader({ category, handle }: Props) {
         });
     }
 
+    async function toggleVisibility() {
+        setError("");
+        try {
+            const response = await setCategoryVisibility(
+                category.id,
+                !category.active,
+            );
+            if (!response.ok) setError("Could not save. Try again.");
+            await refresh();
+        } catch {
+            setError("Cannot reach the server.");
+        }
+    }
+
     async function remove() {
         setError("");
         try {
@@ -48,7 +63,7 @@ export function CategoryHeader({ category, handle }: Props) {
 
     if (mode === "rename") {
         return (
-            <div className="mb-2">
+            <div className="p-3">
                 <CategoryForm
                     initialName={category.name}
                     save={(name) => renameCategory(category.id, name)}
@@ -61,9 +76,10 @@ export function CategoryHeader({ category, handle }: Props) {
 
     if (mode === "remove") {
         return (
-            <div className="mb-2 flex flex-wrap items-center justify-end gap-2 rounded-xl bg-error/10 px-3 py-2">
+            <div className="flex flex-wrap items-center justify-end gap-2 rounded-t-xl bg-error/10 px-4 py-2">
                 <p className="mr-auto text-sm">
-                    Remove <strong>{category.name}</strong>? Its services stay.
+                    Remove <strong>{category.name}</strong>? Its services will
+                    have no category.
                 </p>
                 <button
                     type="button"
@@ -85,25 +101,25 @@ export function CategoryHeader({ category, handle }: Props) {
     }
 
     return (
-        <div className="mb-1 flex items-center gap-1 px-1">
-            {handle}
-            <h2 className="mr-auto text-sm! opacity-70">{category.name}</h2>
-            <button
-                type="button"
-                className="btn btn-square btn-ghost opacity-60 btn-sm"
-                aria-label={`Rename category ${category.name}`}
-                onClick={() => setMode("rename")}
-            >
-                <Pencil size={14} strokeWidth={1.5} />
-            </button>
-            <button
-                type="button"
-                className="btn btn-square btn-ghost opacity-60 btn-sm hover:text-error"
-                aria-label={`Remove category ${category.name}`}
-                onClick={() => setMode("remove")}
-            >
-                <Trash2 size={14} strokeWidth={1.5} />
-            </button>
-        </div>
+        <>
+            <div className="flex min-h-12 items-center gap-1 rounded-t-xl bg-base-200 px-4">
+                {handle}
+                <h2 className="text-base!">{category.name}</h2>
+                {!category.active && (
+                    <span className="badge badge-ghost badge-sm">Hidden</span>
+                )}
+                <span className="mr-auto" />
+                {!handle && (
+                    <CategoryMenu
+                        name={category.name}
+                        active={category.active}
+                        onToggleVisibility={toggleVisibility}
+                        onRename={() => setMode("rename")}
+                        onRemove={() => setMode("remove")}
+                    />
+                )}
+            </div>
+            <FieldError message={error} className="px-4 py-1 text-sm" />
+        </>
     );
 }
