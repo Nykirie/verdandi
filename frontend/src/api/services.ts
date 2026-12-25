@@ -35,3 +35,14 @@ export const servicesQuery = queryOptions({
     queryKey: ["services"],
     queryFn: getServices,
 });
+
+export type ServiceTemplate = {
+    id: string;
+    name: string;
+    durationMin: number;
+    price: number;
+};
+
+export function getServiceTemplates(): Promise<ServiceTemplate[]> {
+    return getJson<ServiceTemplate[]>("/api/v1/service-templates");
+}

@@ -54,7 +54,7 @@ export function OnboardingPage() {
         handleSubmit,
         setError,
         watch,
-        formState: { errors, isSubmitting, isValid },
+        formState: { errors, isSubmitting, isSubmitSuccessful, isValid },
     } = useForm<OnboardingForm>({
         resolver: zodResolver(onboardingSchema),
         mode: "onChange",
@@ -64,8 +64,14 @@ export function OnboardingPage() {
     const name = watch("studioName") ?? "";
     const professionId = watch("professionId");
 
-    // A user who already has a studio has nothing to set up here.
-    if (studio) return <Navigate to="/" replace />;
+    // A user who already has a studio has nothing to set up here; one who has
+    // just created it goes on to step 2.
+    if (studio) {
+        const justCreated = isSubmitting || isSubmitSuccessful;
+        return (
+            <Navigate to={justCreated ? "/onboarding/services" : "/"} replace />
+        );
+    }
 
     // "Other" always goes last; the rest are sorted by name.
     const sortedProfessions = [...(professions ?? [])].sort((a, b) => {
@@ -96,7 +102,7 @@ export function OnboardingPage() {
                 await queryClient.invalidateQueries({
                     queryKey: studioQuery.queryKey,
                 });
-                navigate("/", { replace: true });
+                navigate("/onboarding/services", { replace: true });
             } else if (response.status === 409) {
                 const body = await response.json();
                 if (body.code === "SLUG_RESERVED") {
@@ -133,7 +139,7 @@ export function OnboardingPage() {
 
             <div className="mt-6 rounded-3xl border border-base-200 bg-base-100 p-6 shadow-sm sm:p-8">
                 <p className="text-center text-xs font-semibold tracking-wide uppercase opacity-60">
-                    Step 1 of 1
+                    Step 1 of 2
                 </p>
                 <h1 className="mt-1 text-center text-3xl">
                     Set up your studio

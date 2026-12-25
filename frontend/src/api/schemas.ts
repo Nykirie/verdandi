@@ -47,3 +47,8 @@ export const serviceSchema = z.object({
         .multipleOf(0.01, "At most 2 decimals."),
 });
 export type ServiceForm = z.infer<typeof serviceSchema>;
+
+export const sampleServicesSchema = z.object({
+    services: z.array(serviceSchema.extend({ selected: z.boolean() })),
+});
+export type SampleServicesForm = z.infer<typeof sampleServicesSchema>;

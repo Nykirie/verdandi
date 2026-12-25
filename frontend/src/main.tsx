@@ -16,6 +16,7 @@ import "@fontsource/nunito/600.css";
 import "@fontsource/nunito/700.css";
 import { AuthLayout } from "./components/AuthLayout";
 import { OnboardingPage } from "./pages/OnboardingPage";
+import { SampleServicesPage } from "./pages/SampleServicesPage";
 import { VerifyEmailPage } from "./pages/VerifyEmailPage";
 import { RequireStudio } from "./components/RequireStudio";
 import { UnauthorizedError } from "./api/client";
@@ -49,6 +50,10 @@ createRoot(document.getElementById("root")!).render(
                             element={<OnboardingPage />}
                         />
                         <Route element={<RequireStudio />}>
+                            <Route
+                                path="/onboarding/services"
+                                element={<SampleServicesPage />}
+                            />
                             <Route element={<Layout />}>
                                 <Route path="/" element={<DashboardPage />} />
                                 <Route
