@@ -23,18 +23,18 @@ import {
     categoriesQuery,
     type Category,
     reorderCategories,
-} from "../api/categories";
+} from "../../api/categories";
 import {
     createService,
     type OfferedService,
     reorderServices,
     servicesQuery,
-} from "../api/services";
-import { type Group, groupServices } from "../lib/serviceList";
-import { useOpenForm } from "../lib/openForm";
+} from "../../api/services";
+import { type Group, groupServices } from "./serviceList";
+import { useOpenForm } from "./openForm";
 import { CategoryHeader } from "./CategoryHeader";
 import { ServiceEditor } from "./ServiceEditor";
-import { FieldError } from "./FieldError";
+import { FieldError } from "../../components/FieldError";
 import { ServiceRow } from "./ServiceRow";
 import { Sortable } from "./Sortable";
 

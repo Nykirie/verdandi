@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { FieldError } from "./FieldError";
+import { FieldError } from "../../components/FieldError";
 
 type Props = {
     initialName?: string;

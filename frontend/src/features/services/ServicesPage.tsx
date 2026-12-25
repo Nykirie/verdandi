@@ -2,17 +2,18 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Navigate } from "react-router";
-import { categoriesQuery, createCategory } from "../api/categories";
-import { UnauthorizedError } from "../api/client";
-import { professionsQuery } from "../api/professions";
-import { createService, servicesQuery } from "../api/services";
-import { studioQuery } from "../api/studios";
-import { CategoryForm } from "../components/CategoryForm";
-import { ServiceBoard } from "../components/ServiceBoard";
-import { ServiceEditor } from "../components/ServiceEditor";
-import { StudioPreview } from "../components/StudioPreview";
-import { OpenFormContext } from "../lib/openForm";
-import { serviceExample } from "../lib/serviceExamples";
+import { categoriesQuery, createCategory } from "../../api/categories";
+import { UnauthorizedError } from "../../api/client";
+import { professionsQuery } from "../../api/professions";
+import { createService, servicesQuery } from "../../api/services";
+import { studioQuery } from "../../api/studios";
+import { CategoryForm } from "./CategoryForm";
+import { ServiceBoard } from "./ServiceBoard";
+import { ServiceEditor } from "./ServiceEditor";
+import { StudioPreview } from "./StudioPreview";
+import { OpenFormContext } from "./openForm";
+import { serviceExample } from "./serviceExamples";
+import { LoadError, Loading } from "../../components/PageStatus";
 
 export function ServicesPage() {
     const services = useQuery(servicesQuery);
@@ -27,12 +28,12 @@ export function ServicesPage() {
     const [previewing, setPreviewing] = useState(true);
     const queryClient = useQueryClient();
 
-    if (services.isPending || categories.isPending) return <p>Loading…</p>;
+    if (services.isPending || categories.isPending) return <Loading />;
     const error = services.error ?? categories.error;
     if (error instanceof UnauthorizedError)
         return <Navigate to="/login" replace />;
     if (!services.data || !categories.data)
-        return <p role="alert">Cannot load your services. Please try again.</p>;
+        return <LoadError what="your services" />;
 
     const example = serviceExample(
         professions?.find((p) => p.professionId === studio?.professionId)?.code,

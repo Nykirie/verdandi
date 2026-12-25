@@ -1,8 +1,8 @@
 import { useState } from "react";
-import type { Category } from "../api/categories";
-import type { OfferedService } from "../api/services";
-import type { Studio } from "../api/studios";
-import { groupServices, priceLabel } from "../lib/serviceList";
+import type { Category } from "../../api/categories";
+import type { OfferedService } from "../../api/services";
+import type { Studio } from "../../api/studios";
+import { groupServices, priceLabel } from "./serviceList";
 
 type Props = {
     studio: Studio;
