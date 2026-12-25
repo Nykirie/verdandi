@@ -3,6 +3,7 @@ package com.nykirie.verdandi.controller;
 import com.nykirie.verdandi.dto.ReorderCategoriesRequest;
 import com.nykirie.verdandi.dto.ServiceCategoryRequest;
 import com.nykirie.verdandi.dto.ServiceCategoryResponse;
+import com.nykirie.verdandi.dto.VisibilityRequest;
 import com.nykirie.verdandi.security.AppUserPrincipal;
 import com.nykirie.verdandi.service.CategoryService;
 import jakarta.validation.Valid;
@@ -55,6 +56,14 @@ public class ServiceCategoryController {
         @PathVariable UUID id,
         @Valid @RequestBody ServiceCategoryRequest request) {
         return ResponseEntity.ok(categoryService.renameCategory(principal.getId(), id, request));
+    }
+
+    @PutMapping("/{id}/visibility")
+    public ResponseEntity<Void> setCategoryVisibility(@AuthenticationPrincipal AppUserPrincipal principal,
+        @PathVariable UUID id,
+        @Valid @RequestBody VisibilityRequest request) {
+        categoryService.setCategoryVisibility(principal.getId(), id, request);
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{id}")

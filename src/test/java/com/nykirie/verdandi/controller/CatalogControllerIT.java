@@ -263,6 +263,32 @@ class CatalogControllerIT extends AbstractPostgresTest {
             .andExpect(jsonPath("$.code").value("SERVICE_LIST_CHANGED"));
     }
 
+    @Test
+    void setServiceVisibility_hidesTheService() throws Exception {
+        LoggedInUser ana = userWithStudio("ana@example.com", "ana-nails");
+        UUID id = serviceOf(ana);
+
+        hide(ana, id).andExpect(status().isNoContent());
+
+        assertThat(catalogRepository.findById(id)).map(OfferedService::isActive).contains(false);
+    }
+
+    @Test
+    void setServiceVisibility_whenItBelongsToAnotherStudio_returns404() throws Exception {
+        LoggedInUser ana = userWithStudio("ana@example.com", "ana-nails");
+        LoggedInUser bobi = userWithStudio("bobi@example.com", "bobi-nails");
+        UUID id = serviceOf(ana);
+
+        hide(bobi, id).andExpect(status().isNotFound());
+
+        assertThat(catalogRepository.findById(id)).map(OfferedService::isActive).contains(true);
+    }
+
+    private ResultActions hide(LoggedInUser user, UUID id) throws Exception {
+        return mockMvc.perform(put(SERVICES_URL + "/" + id + "/visibility").session(user.session()).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("{\"active\":false}"));
+    }
+
     private ResultActions reorder(LoggedInUser user, UUID... ids) throws Exception {
         String json = Arrays.stream(ids).map(id -> "{\"serviceId\":\"%s\"}".formatted(id))
             .collect(Collectors.joining(",", "{\"services\":[", "]}"));

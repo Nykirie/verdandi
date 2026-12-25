@@ -31,6 +31,9 @@ public class ServiceCategory extends BaseEntity {
 
     private int sortOrder;
 
+    /** A hidden category, with everything in it, is not shown to clients. */
+    private boolean active = true;
+
     public ServiceCategory(UUID studioId, String name, int sortOrder) {
         this.studioId = studioId;
         this.name = name;

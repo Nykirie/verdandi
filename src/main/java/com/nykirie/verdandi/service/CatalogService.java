@@ -4,6 +4,7 @@ import com.nykirie.verdandi.dto.OfferServiceRequest;
 import com.nykirie.verdandi.dto.OfferedServiceResponse;
 import com.nykirie.verdandi.dto.ReorderServicesRequest;
 import com.nykirie.verdandi.dto.ServiceTemplateResponse;
+import com.nykirie.verdandi.dto.VisibilityRequest;
 import com.nykirie.verdandi.entity.OfferedService;
 import com.nykirie.verdandi.entity.ServiceCategory;
 import com.nykirie.verdandi.exception.CategoryNotFoundException;
@@ -67,6 +68,13 @@ public class CatalogService {
         service.setBufferMin(request.bufferMin());
         service.setPrice(request.price());
         return OfferedServiceResponse.from(service);
+    }
+
+    @Transactional
+    public void setServiceVisibility(UUID ownerId, UUID serviceId, VisibilityRequest request) {
+        repository.findByIdAndStudioId(serviceId, getStudioIdByOwnerId(ownerId))
+            .orElseThrow(OfferedServiceNotFoundException::new)
+            .setActive(request.active());
     }
 
     @Transactional

@@ -154,6 +154,25 @@ class ServiceCategoryControllerIT extends AbstractPostgresTest {
         mockMvc.perform(get(URL).session(ana.session())).andExpect(jsonPath("$[0].name").value("Feet"));
     }
 
+    @Test
+    void setCategoryVisibility_hidesTheCategory() throws Exception {
+        LoggedInUser ana = userWithStudio("ana@example.com", "ana-nails");
+        UUID hands = categoryOf(ana, "Hands", 1);
+
+        send(ana, put(URL + "/" + hands + "/visibility"), "{\"active\":false}")
+            .andExpect(status().isNoContent());
+
+        mockMvc.perform(get(URL).session(ana.session())).andExpect(jsonPath("$[0].active").value(false));
+    }
+
+    @Test
+    void setCategoryVisibility_whenTheValueIsMissing_returns400() throws Exception {
+        LoggedInUser ana = userWithStudio("ana@example.com", "ana-nails");
+        UUID hands = categoryOf(ana, "Hands", 1);
+
+        send(ana, put(URL + "/" + hands + "/visibility"), "{}").andExpect(status().isBadRequest());
+    }
+
     private ResultActions send(LoggedInUser user, MockHttpServletRequestBuilder request, String json)
         throws Exception {
         return mockMvc.perform(request.session(user.session()).with(csrf())

@@ -3,6 +3,7 @@ package com.nykirie.verdandi.controller;
 import com.nykirie.verdandi.dto.OfferServiceRequest;
 import com.nykirie.verdandi.dto.OfferedServiceResponse;
 import com.nykirie.verdandi.dto.ReorderServicesRequest;
+import com.nykirie.verdandi.dto.VisibilityRequest;
 import com.nykirie.verdandi.security.AppUserPrincipal;
 import com.nykirie.verdandi.service.CatalogService;
 import jakarta.validation.Valid;
@@ -54,6 +55,14 @@ public class CatalogController {
                                                                 @PathVariable UUID id,
                                                                 @Valid @RequestBody OfferServiceRequest request) {
         return ResponseEntity.ok(catalogService.updateService(principal.getId(), id, request));
+    }
+
+    @PutMapping("/{id}/visibility")
+    public ResponseEntity<Void> setServiceVisibility(@AuthenticationPrincipal AppUserPrincipal principal,
+        @PathVariable UUID id,
+        @Valid @RequestBody VisibilityRequest request) {
+        catalogService.setServiceVisibility(principal.getId(), id, request);
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{id}")
