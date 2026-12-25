@@ -26,6 +26,15 @@ export const onboardingSchema = z.object({
 });
 export type OnboardingForm = z.infer<typeof onboardingSchema>;
 
+export const categorySchema = z.object({
+    name: z
+        .string()
+        .trim()
+        .min(1, "Enter a name.")
+        .max(50, "At most 50 characters."),
+});
+export type CategoryNameForm = z.infer<typeof categorySchema>;
+
 export const serviceSchema = z.object({
     name: z
         .string()
