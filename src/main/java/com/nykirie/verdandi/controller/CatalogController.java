@@ -1,5 +1,7 @@
 package com.nykirie.verdandi.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.nykirie.verdandi.dto.OfferServiceRequest;
 import com.nykirie.verdandi.dto.OfferedServiceResponse;
 import com.nykirie.verdandi.dto.ReorderServicesRequest;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.UUID;
 
+@Tag(name = "Services", description = "What the studio offers")
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/services")
@@ -30,12 +33,14 @@ public class CatalogController {
 
     private final CatalogService catalogService;
 
+    @Operation(summary = "List the services")
     @GetMapping
     public ResponseEntity<List<OfferedServiceResponse>> getAllServices(@AuthenticationPrincipal AppUserPrincipal principal) {
         List<OfferedServiceResponse> responses = catalogService.getAllServices(principal.getId());
         return ResponseEntity.ok(responses);
     }
 
+    @Operation(summary = "Add a service")
     @PostMapping
     public ResponseEntity<OfferedServiceResponse> addNewService(@AuthenticationPrincipal AppUserPrincipal principal,
                                                                 @Valid @RequestBody OfferServiceRequest request) {
@@ -43,6 +48,7 @@ public class CatalogController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @Operation(summary = "Reorder services and move them between categories")
     @PutMapping("/order")
     public ResponseEntity<Void> reorderServices(@AuthenticationPrincipal AppUserPrincipal principal,
                                                 @Valid @RequestBody ReorderServicesRequest request) {
@@ -50,6 +56,7 @@ public class CatalogController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Change a service")
     @PutMapping("/{id}")
     public ResponseEntity<OfferedServiceResponse> updateService(@AuthenticationPrincipal AppUserPrincipal principal,
                                                                 @PathVariable UUID id,
@@ -57,6 +64,7 @@ public class CatalogController {
         return ResponseEntity.ok(catalogService.updateService(principal.getId(), id, request));
     }
 
+    @Operation(summary = "Show or hide a service")
     @PutMapping("/{id}/visibility")
     public ResponseEntity<Void> setServiceVisibility(@AuthenticationPrincipal AppUserPrincipal principal,
         @PathVariable UUID id,
@@ -65,6 +73,7 @@ public class CatalogController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Remove a service")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> removeService(@AuthenticationPrincipal AppUserPrincipal principal,
                                               @PathVariable UUID id) {

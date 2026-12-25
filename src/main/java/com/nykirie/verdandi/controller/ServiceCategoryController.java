@@ -1,5 +1,7 @@
 package com.nykirie.verdandi.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.nykirie.verdandi.dto.ReorderCategoriesRequest;
 import com.nykirie.verdandi.dto.ServiceCategoryRequest;
 import com.nykirie.verdandi.dto.ServiceCategoryResponse;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.UUID;
 
+@Tag(name = "Categories", description = "Groups of services")
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/service-categories")
@@ -30,12 +33,14 @@ public class ServiceCategoryController {
 
     private final CategoryService categoryService;
 
+    @Operation(summary = "List the categories")
     @GetMapping
     public ResponseEntity<List<ServiceCategoryResponse>> getCategories(
         @AuthenticationPrincipal AppUserPrincipal principal) {
         return ResponseEntity.ok(categoryService.getCategories(principal.getId()));
     }
 
+    @Operation(summary = "Add a category")
     @PostMapping
     public ResponseEntity<ServiceCategoryResponse> addCategory(@AuthenticationPrincipal AppUserPrincipal principal,
                                                                @Valid @RequestBody ServiceCategoryRequest request) {
@@ -43,6 +48,7 @@ public class ServiceCategoryController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @Operation(summary = "Reorder the categories")
     @PutMapping("/order")
     public ResponseEntity<Void> reorderCategories(@AuthenticationPrincipal AppUserPrincipal principal,
                                                   @Valid @RequestBody ReorderCategoriesRequest request) {
@@ -50,6 +56,7 @@ public class ServiceCategoryController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Rename a category")
     @PutMapping("/{id}")
     public ResponseEntity<ServiceCategoryResponse> renameCategory(
         @AuthenticationPrincipal AppUserPrincipal principal,
@@ -58,6 +65,7 @@ public class ServiceCategoryController {
         return ResponseEntity.ok(categoryService.renameCategory(principal.getId(), id, request));
     }
 
+    @Operation(summary = "Show or hide a category")
     @PutMapping("/{id}/visibility")
     public ResponseEntity<Void> setCategoryVisibility(@AuthenticationPrincipal AppUserPrincipal principal,
         @PathVariable UUID id,
@@ -66,6 +74,7 @@ public class ServiceCategoryController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Remove a category")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> removeCategory(@AuthenticationPrincipal AppUserPrincipal principal,
                                                @PathVariable UUID id) {
