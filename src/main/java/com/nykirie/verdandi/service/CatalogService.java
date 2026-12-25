@@ -2,9 +2,11 @@ package com.nykirie.verdandi.service;
 
 import com.nykirie.verdandi.dto.OfferServiceRequest;
 import com.nykirie.verdandi.dto.OfferedServiceResponse;
+import com.nykirie.verdandi.dto.ServiceTemplateResponse;
 import com.nykirie.verdandi.entity.OfferedService;
 import com.nykirie.verdandi.exception.OfferedServiceNotFoundException;
 import com.nykirie.verdandi.repository.CatalogRepository;
+import com.nykirie.verdandi.repository.ServiceTemplateRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,11 +19,20 @@ import java.util.UUID;
 public class CatalogService {
     private final StudioService studioService;
     private final CatalogRepository repository;
+    private final ServiceTemplateRepository templateRepository;
 
     @Transactional(readOnly = true)
     public List<OfferedServiceResponse> getAllServices(UUID ownerId) {
         return repository.findAllByStudioIdOrderBySortOrder(getStudioIdByOwnerId(ownerId)).stream()
             .map(OfferedServiceResponse::from)
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ServiceTemplateResponse> getTemplates(UUID ownerId) {
+        UUID professionId = studioService.getStudioForOwner(ownerId).professionId();
+        return templateRepository.findAllByProfessionIdOrderBySortOrder(professionId).stream()
+            .map(ServiceTemplateResponse::from)
             .toList();
     }
 
