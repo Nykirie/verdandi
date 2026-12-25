@@ -1,6 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { Navigate, useNavigate } from "react-router";
 import { SampleServicesForm, sampleServicesSchema } from "../../api/schemas";
@@ -12,6 +11,7 @@ import {
 } from "../../api/services";
 import { FieldError } from "../../components/FieldError";
 import { Loading } from "../../components/PageStatus";
+import { useServerAction } from "../../lib/useServerAction";
 
 const boxClass = "input h-10 w-full border-base-300";
 // the unit inside the box replaces the browser's up and down arrows
@@ -53,7 +53,7 @@ function TemplatePicker({
 }) {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
-    const [formError, setFormError] = useState("");
+    const { error: formError, run } = useServerAction();
     const {
         register,
         handleSubmit,
@@ -81,16 +81,13 @@ function TemplatePicker({
         return <Navigate to="/" replace />;
 
     async function onSubmit(values: SampleServicesForm) {
-        setFormError("");
-        try {
+        await run(async () => {
             // one by one, so the services keep the order they are shown in
             for (const [index, row] of values.services.entries()) {
                 if (!row.selected) continue;
                 const response = await createService(row);
-                if (!response.ok) {
-                    setFormError("Some services were not saved. Try again.");
-                    return;
-                }
+                if (!response.ok)
+                    return "Some services were not saved. Try again.";
                 // a retry must not save this one twice
                 setValue(`services.${index}.selected`, false);
             }
@@ -98,9 +95,7 @@ function TemplatePicker({
                 queryKey: servicesQuery.queryKey,
             });
             navigate("/", { replace: true });
-        } catch {
-            setFormError("Cannot reach the server.");
-        }
+        });
     }
 
     return (

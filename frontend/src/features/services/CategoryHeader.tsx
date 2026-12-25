@@ -12,6 +12,7 @@ import { HiddenBadge } from "./HiddenBadge";
 import { CategoryForm } from "./CategoryForm";
 import { FieldError } from "../../components/FieldError";
 import { RemoveCategory } from "./RemoveCategory";
+import { expectOk, useServerAction } from "../../lib/useServerAction";
 
 type Props = {
     category: Category;
@@ -22,7 +23,7 @@ type Props = {
 export function CategoryHeader({ category, handle }: Props) {
     const [removing, setRemoving] = useState(false);
     const form = useOpenForm(`rename:${category.id}`);
-    const [error, setError] = useState("");
+    const { error, run } = useServerAction([categoriesQuery.queryKey]);
     const queryClient = useQueryClient();
 
     async function refresh() {
@@ -31,18 +32,13 @@ export function CategoryHeader({ category, handle }: Props) {
         });
     }
 
-    async function toggleVisibility() {
-        setError("");
-        try {
-            const response = await setCategoryVisibility(
-                category.id,
-                !category.active,
-            );
-            if (!response.ok) setError("Could not save. Try again.");
-            await refresh();
-        } catch {
-            setError("Cannot reach the server.");
-        }
+    function toggleVisibility() {
+        run(() =>
+            expectOk(
+                setCategoryVisibility(category.id, !category.active),
+                "Could not save. Try again.",
+            ),
+        );
     }
 
     if (form.isOpen) {

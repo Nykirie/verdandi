@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { FieldError } from "../../components/FieldError";
+import { useServerAction } from "../../lib/useServerAction";
 
 type Props = {
     initialName?: string;
@@ -18,29 +19,22 @@ export function CategoryForm({
     onClose,
 }: Props) {
     const [name, setName] = useState(initialName);
-    const [error, setError] = useState("");
+    const { error, run } = useServerAction();
     const [saving, setSaving] = useState(false);
 
     async function submit(event: FormEvent) {
         event.preventDefault();
-        setError("");
         setSaving(true);
-        try {
+        const saved = await run(async () => {
             const response = await save(name.trim());
-            if (response.ok) {
-                await onSaved();
-                onClose();
-                return;
-            }
-            setError(
-                response.status === 409
+            if (!response.ok)
+                return response.status === 409
                     ? "You already have a category with this name."
-                    : "Could not save the category. Try again.",
-            );
-        } catch {
-            setError("Cannot reach the server.");
-        }
-        setSaving(false);
+                    : "Could not save the category. Try again.";
+            await onSaved();
+        });
+        if (saved) onClose();
+        else setSaving(false);
     }
 
     return (

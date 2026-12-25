@@ -1,48 +1,21 @@
-import { useState } from "react";
-import {
-    Check,
-    Dumbbell,
-    Ellipsis,
-    Flower2,
-    Hand,
-    type LucideIcon,
-    Scissors,
-    Sparkles,
-    UserRound,
-} from "lucide-react";
 import { Navigate, useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type OnboardingForm, onboardingSchema } from "../../api/schemas";
-import { previewSlug } from "./previewSlug";
+import { PageNameFields } from "./PageNameFields";
+import { ProfessionPicker } from "./ProfessionPicker";
 import { professionsQuery } from "../../api/professions";
 import { FieldError } from "../../components/FieldError";
 import { createStudio, studioQuery } from "../../api/studios";
+import { useServerAction } from "../../lib/useServerAction";
 
 const OTHER_PROFESSION = "Other";
-const OTHER_CODE = "OTHER";
-
-const PROFESSION_ICONS: Record<string, LucideIcon> = {
-    NAILS: Hand,
-    HAIR: Scissors,
-    BARBER: UserRound,
-    BEAUTY: Sparkles,
-    MASSAGE: Flower2,
-    FITNESS: Dumbbell,
-    OTHER: Ellipsis,
-};
-
-const cardClass =
-    "flex h-full cursor-pointer flex-col items-center gap-2 rounded-2xl border border-base-300 bg-base-100 p-3 text-center text-sm transition peer-checked:border-primary peer-checked:bg-base-200 peer-checked:text-primary peer-checked:ring-2 peer-checked:ring-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary hover:border-primary";
-
-const tickClass =
-    "pointer-events-none absolute top-1.5 right-1.5 flex size-4 items-center justify-center rounded-full bg-primary text-primary-content opacity-0 transition peer-checked:opacity-100";
 
 export function OnboardingPage() {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
-    const [formError, setFormError] = useState("");
+    const { error: formError, run } = useServerAction();
 
     const { data: studio } = useQuery(studioQuery);
     const { data: professions, isPending: professionsPending } =
@@ -82,16 +55,9 @@ export function OnboardingPage() {
     const profession = sortedProfessions.find(
         (p) => p.professionId === professionId,
     );
-    // Personal pages get the profession as a suffix, like on the server.
-    const suffix =
-        isPersonal && profession && profession.code !== OTHER_CODE
-            ? previewSlug(profession.code)
-            : "";
-    const baseSlug = previewSlug(name);
 
     async function onSubmit(values: OnboardingForm) {
-        setFormError("");
-        try {
+        await run(async () => {
             const response = await createStudio(
                 values.studioName,
                 values.professionId,
@@ -104,15 +70,13 @@ export function OnboardingPage() {
                 navigate("/onboarding/services", { replace: true });
             } else if (response.status === 409) {
                 const body = await response.json();
-                if (body.code === "SLUG_RESERVED") {
-                    setError("studioName", {
-                        message: "This name is not available.",
-                    });
-                } else if (body.code === "STUDIO_LIMIT_REACHED") {
-                    setFormError("You already have a studio.");
-                } else {
-                    setFormError("This name was just taken. Try again.");
-                }
+                if (body.code === "STUDIO_LIMIT_REACHED")
+                    return "You already have a studio.";
+                if (body.code !== "SLUG_RESERVED")
+                    return "This name was just taken. Try again.";
+                setError("studioName", {
+                    message: "This name is not available.",
+                });
             } else if (response.status === 400) {
                 const body = await response.json();
                 if (body.fieldErrors?.length) {
@@ -125,11 +89,9 @@ export function OnboardingPage() {
                     });
                 }
             } else {
-                setFormError("Could not create the studio. Try again.");
+                return "Could not create the studio. Try again.";
             }
-        } catch {
-            setFormError("Cannot reach the server.");
-        }
+        });
     }
 
     return (
@@ -152,151 +114,21 @@ export function OnboardingPage() {
                     onSubmit={handleSubmit(onSubmit)}
                     noValidate
                 >
-                    <fieldset
-                        aria-describedby={
-                            errors.professionId
-                                ? "professionId-error"
-                                : undefined
-                        }
-                    >
-                        <legend className="mb-2 text-sm font-semibold">
-                            What do you do?
-                        </legend>
-                        {professionsPending ? (
-                            <p className="text-sm opacity-70">Loading…</p>
-                        ) : (
-                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                                {sortedProfessions.map((p) => {
-                                    const Icon =
-                                        PROFESSION_ICONS[p.code] ?? Ellipsis;
-                                    return (
-                                        <label
-                                            key={p.professionId}
-                                            className="relative block"
-                                        >
-                                            <input
-                                                type="radio"
-                                                value={p.professionId}
-                                                className="peer sr-only"
-                                                {...field("professionId")}
-                                            />
-                                            <span className={tickClass}>
-                                                <Check size={10} aria-hidden />
-                                            </span>
-                                            <span className={cardClass}>
-                                                <Icon size={22} aria-hidden />
-                                                {p.name}
-                                            </span>
-                                        </label>
-                                    );
-                                })}
-                            </div>
-                        )}
-                        <FieldError
-                            id="professionId-error"
-                            message={errors.professionId?.message}
-                            className="mt-2 text-sm"
-                        />
-                    </fieldset>
+                    <ProfessionPicker
+                        professions={sortedProfessions}
+                        loading={professionsPending}
+                        error={errors.professionId?.message}
+                        field={field("professionId")}
+                    />
 
-                    <fieldset>
-                        <legend className="mb-2 text-sm font-semibold">
-                            Name your page
-                        </legend>
-                        <div className="grid grid-cols-2 gap-3">
-                            <label className="relative block">
-                                <input
-                                    type="radio"
-                                    value="studio"
-                                    className="peer sr-only"
-                                    {...field("nameKind")}
-                                />
-                                <span className={tickClass}>
-                                    <Check size={10} aria-hidden />
-                                </span>
-                                <span className={cardClass}>
-                                    <span className="font-semibold">
-                                        Use my studio name
-                                    </span>
-                                    <span className="text-xs opacity-70">
-                                        Your brand, as it is
-                                    </span>
-                                </span>
-                            </label>
-                            <label className="relative block">
-                                <input
-                                    type="radio"
-                                    value="personal"
-                                    className="peer sr-only"
-                                    {...field("nameKind")}
-                                />
-                                <span className={tickClass}>
-                                    <Check size={10} aria-hidden />
-                                </span>
-                                <span className={cardClass}>
-                                    <span className="font-semibold">
-                                        Use my name
-                                    </span>
-                                    <span className="text-xs opacity-70">
-                                        {profession?.code === OTHER_CODE
-                                            ? "Your own name"
-                                            : "We add your profession to the address"}
-                                    </span>
-                                </span>
-                            </label>
-                        </div>
-                    </fieldset>
-
-                    <div className="flex flex-col gap-2">
-                        <label
-                            htmlFor="studioName"
-                            className="text-sm font-semibold"
-                        >
-                            {isPersonal ? "Your name" : "Studio name"}
-                        </label>
-                        <input
-                            id="studioName"
-                            type="text"
-                            autoFocus
-                            autoComplete={isPersonal ? "name" : "organization"}
-                            placeholder={
-                                isPersonal
-                                    ? "e.g. Maria Petrova"
-                                    : "e.g. Maria Nails"
-                            }
-                            className="input h-11 w-full border-base-300"
-                            aria-invalid={!!errors.studioName}
-                            aria-describedby={
-                                errors.studioName
-                                    ? "studioName-error"
-                                    : undefined
-                            }
-                            {...field("studioName")}
-                        />
-                        <FieldError
-                            id="studioName-error"
-                            message={errors.studioName?.message}
-                            className="text-sm"
-                        />
-                        <div className="flex flex-col gap-1.5 rounded-xl bg-base-200 px-3 py-2">
-                            <p className="text-sm break-all">
-                                <span className="opacity-60">Your page: </span>
-                                <span className="font-semibold">
-                                    {window.location.host}/
-                                    {baseSlug || "your-name"}
-                                    {baseSlug && suffix && (
-                                        <span className="text-primary">
-                                            -{suffix}
-                                        </span>
-                                    )}
-                                </span>
-                            </p>
-                        </div>
-                        <p className="text-xs opacity-60">
-                            A preview. The final address is confirmed when you
-                            create the studio.
-                        </p>
-                    </div>
+                    <PageNameFields
+                        isPersonal={isPersonal}
+                        profession={profession}
+                        name={name}
+                        error={errors.studioName?.message}
+                        kindField={field("nameKind")}
+                        nameField={field("studioName")}
+                    />
 
                     <FieldError message={formError} className="text-sm" />
 

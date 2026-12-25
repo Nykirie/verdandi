@@ -1,12 +1,8 @@
 import {
-    closestCenter,
-    type CollisionDetection,
     DndContext,
     type DragEndEvent,
     KeyboardSensor,
     PointerSensor,
-    pointerWithin,
-    useDroppable,
     useSensor,
     useSensors,
 } from "@dnd-kit/core";
@@ -16,104 +12,27 @@ import {
     sortableKeyboardCoordinates,
     verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { Plus } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import {
     categoriesQuery,
     type Category,
     reorderCategories,
 } from "../../api/categories";
 import {
-    createService,
     type OfferedService,
     reorderServices,
     servicesQuery,
 } from "../../api/services";
 import { type Group, groupServices } from "./serviceList";
-import { useOpenForm } from "./openForm";
 import { CategoryHeader } from "./CategoryHeader";
-import { ServiceEditor } from "./ServiceEditor";
+import { AddToCategory } from "./AddToCategory";
+import { collisionDetection, movedServices } from "./dragging";
+import { DroppableList } from "./DroppableList";
+import { expectOk, useServerAction } from "../../lib/useServerAction";
 import { FieldError } from "../../components/FieldError";
 import { ServiceRow } from "./ServiceRow";
 import { Sortable } from "./Sortable";
-
-// a category can only land among categories, a service among services and their lists
-const collisionDetection: CollisionDetection = (args) => {
-    const movingCategory = args.active.data.current?.type === "category";
-    const droppableContainers = args.droppableContainers.filter(
-        (c) => (c.data.current?.type === "category") === movingCategory,
-    );
-    const filtered = { ...args, droppableContainers };
-    if (movingCategory || !args.pointerCoordinates)
-        return closestCenter(filtered);
-
-    const under = pointerWithin(filtered);
-    const hits = under.length > 0 ? under : closestCenter(filtered);
-    // a row is more precise than the list around it
-    const row = hits.find((hit) => !String(hit.id).startsWith("list:"));
-    return row ? [row] : hits;
-};
-
-type ListProps = {
-    categoryId: string | null;
-    empty: boolean;
-    reordering: boolean;
-    children: ReactNode;
-};
-
-function ServiceList({ categoryId, empty, reordering, children }: ListProps) {
-    const { setNodeRef, isOver } = useDroppable({
-        id: `list:${categoryId ?? ""}`,
-        data: { type: "list", categoryId },
-    });
-
-    return (
-        <ul
-            ref={setNodeRef}
-            className={`divide-y divide-base-300 overflow-hidden ${categoryId ? "" : "first:rounded-t-xl"} ${categoryId && !reordering ? "" : "rounded-b-xl"} ${isOver ? "ring-2 ring-primary/40 ring-inset" : ""}`}
-        >
-            {empty && reordering ? (
-                <li className="px-4 py-4 text-center text-sm opacity-70">
-                    Drag a service here
-                </li>
-            ) : (
-                children
-            )}
-        </ul>
-    );
-}
-
-/** A new service that starts in the category it was added from. */
-function AddToCategory({ category }: { category: Category }) {
-    const form = useOpenForm(`add:${category.id}`);
-    const open = form.isOpen;
-
-    if (open) {
-        return (
-            <div className="overflow-hidden rounded-b-xl border-t border-l-4 border-base-300 border-l-primary">
-                <ServiceEditor
-                    title={`New service in ${category.name}`}
-                    defaultValues={{ bufferMin: 0, categoryId: category.id }}
-                    save={createService}
-                    onClose={form.close}
-                />
-            </div>
-        );
-    }
-
-    return (
-        <button
-            type="button"
-            className="flex h-11 w-full cursor-pointer items-center gap-2 rounded-b-xl border-t border-base-300 px-4 text-sm text-primary hover:bg-base-200/50"
-            onClick={form.open}
-        >
-            <Plus size={16} strokeWidth={1.5} />
-            Add service
-            <span className="sr-only">in {category.name}</span>
-        </button>
-    );
-}
 
 type Props = {
     categories: Category[];
@@ -124,7 +43,10 @@ type Props = {
 /** The services list, where categories and services can be rearranged by dragging. */
 export function ServiceBoard({ categories, services, reordering }: Props) {
     const queryClient = useQueryClient();
-    const [error, setError] = useState("");
+    const { error, run } = useServerAction([
+        servicesQuery.queryKey,
+        categoriesQuery.queryKey,
+    ]);
     const [dragging, setDragging] = useState(false);
     const sensors = useSensors(
         useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -134,20 +56,8 @@ export function ServiceBoard({ categories, services, reordering }: Props) {
     );
     const groups = groupServices(categories, services);
 
-    async function save(request: () => Promise<Response>) {
-        setError("");
-        try {
-            const response = await request();
-            if (!response.ok) setError("Could not save the new order.");
-        } catch {
-            setError("Cannot reach the server.");
-        }
-        await queryClient.invalidateQueries({
-            queryKey: servicesQuery.queryKey,
-        });
-        await queryClient.invalidateQueries({
-            queryKey: categoriesQuery.queryKey,
-        });
+    function save(request: Promise<Response>) {
+        run(() => expectOk(request, "Could not save the new order."));
     }
 
     function moveCategory(id: string, overId: string) {
@@ -159,7 +69,7 @@ export function ServiceBoard({ categories, services, reordering }: Props) {
         );
         // shown at once; the server's answer is fetched right after
         queryClient.setQueryData(categoriesQuery.queryKey, ordered);
-        save(() => reorderCategories(ordered.map((c) => c.id)));
+        save(reorderCategories(ordered.map((c) => c.id)));
     }
 
     function moveService(
@@ -167,23 +77,10 @@ export function ServiceBoard({ categories, services, reordering }: Props) {
         overId: string,
         categoryId: string | null,
     ) {
-        const next = groups.map((g) => ({ ...g, items: [...g.items] }));
-        const from = next.find((g) => g.items.some((s) => s.id === id));
-        const to = next.find((g) => (g.category?.id ?? null) === categoryId);
-        if (!from || !to) return;
-        // the position is read before the service is taken out, so moving down works too
-        const overIndex = to.items.findIndex((s) => s.id === overId);
-        const [moved] = from.items.splice(
-            from.items.findIndex((s) => s.id === id),
-            1,
-        );
-        to.items.splice(overIndex < 0 ? to.items.length : overIndex, 0, {
-            ...moved,
-            categoryId,
-        });
-        const ordered = next.flatMap((g) => g.items);
+        const ordered = movedServices(groups, id, overId, categoryId);
+        if (!ordered) return;
         queryClient.setQueryData(servicesQuery.queryKey, ordered);
-        save(() =>
+        save(
             reorderServices(
                 ordered.map((s) => ({
                     serviceId: s.id,
@@ -212,7 +109,7 @@ export function ServiceBoard({ categories, services, reordering }: Props) {
             items={items.map((s) => s.id)}
             strategy={verticalListSortingStrategy}
         >
-            <ServiceList
+            <DroppableList
                 categoryId={category?.id ?? null}
                 empty={items.length === 0}
                 reordering={reordering}
@@ -226,7 +123,7 @@ export function ServiceBoard({ categories, services, reordering }: Props) {
                         categoryHidden={category?.active === false}
                     />
                 ))}
-            </ServiceList>
+            </DroppableList>
         </SortableContext>
     );
 
@@ -287,7 +184,7 @@ export function ServiceBoard({ categories, services, reordering }: Props) {
                             </Sortable>
                         );
                     }
-                    // without categories there is one plain list; with them, "Other"
+                    // without categories there is one plain list; with them, "No category"
                     // shows when it has services or one is being dragged
                     const hidden =
                         items.length === 0 &&

@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useId, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { type ReactNode, useId } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { ServiceForm, serviceSchema } from "../../api/schemas";
 import { servicesQuery } from "../../api/services";
@@ -42,6 +42,7 @@ const chipClass = (chosen: boolean) =>
 // the unit inside the box replaces the browser's up and down arrows
 const numberClass =
     "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none";
+import { expectOk, useServerAction } from "../../lib/useServerAction";
 
 type Props = {
     title: string;
@@ -64,8 +65,7 @@ export function ServiceEditor({
     children,
 }: Props) {
     const id = useId();
-    const [formError, setFormError] = useState("");
-    const queryClient = useQueryClient();
+    const { error: formError, run } = useServerAction([servicesQuery.queryKey]);
     const {
         register,
         handleSubmit,
@@ -88,20 +88,10 @@ export function ServiceEditor({
     );
 
     async function onSubmit(values: ServiceForm) {
-        setFormError("");
-        try {
-            const response = await save(values);
-            if (!response.ok) {
-                setFormError("Could not save the service. Try again.");
-                return;
-            }
-            await queryClient.invalidateQueries({
-                queryKey: servicesQuery.queryKey,
-            });
-            onClose();
-        } catch {
-            setFormError("Cannot reach the server.");
-        }
+        const saved = await run(() =>
+            expectOk(save(values), "Could not save the service. Try again."),
+        );
+        if (saved) onClose();
     }
 
     const describe = (name: keyof ServiceForm) => ({
