@@ -9,6 +9,7 @@ import {
 } from "../api/services";
 import { priceLabel } from "../lib/serviceList";
 import { useOpenForm } from "../lib/openForm";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { FieldError } from "./FieldError";
 import { HiddenBadge } from "./HiddenBadge";
 import { ServiceEditor } from "./ServiceEditor";
@@ -80,105 +81,90 @@ export function ServiceRow({
             // a brown edge marks the open service
             className={editing ? "border-l-4 border-primary" : ""}
         >
-            {(grip) =>
-                removing ? (
-                    <div className="flex min-h-18 flex-wrap items-center justify-end gap-2 bg-error/10 px-4 py-3">
-                        <p className="mr-auto">
-                            Remove <strong>{service.name}</strong>?
-                        </p>
+            {(grip) => (
+                // the row stays in place; a second click on it closes the form
+                <>
+                    <div
+                        className={`flex items-center gap-1 ${reordering ? "pl-2" : "transition-colors hover:bg-base-200/50"} ${editing ? "border-b border-base-300" : ""}`}
+                    >
+                        {grip}
                         <button
                             type="button"
-                            className="btn rounded-full btn-ghost btn-sm"
-                            onClick={() => setRemoving(false)}
+                            className="flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3 px-4 py-3 text-left focus-visible:-outline-offset-2 disabled:cursor-default"
+                            disabled={reordering}
+                            aria-expanded={editing}
+                            onClick={() =>
+                                editing ? form.close() : form.open()
+                            }
                         >
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            className="btn rounded-full shadow-none btn-error btn-sm"
-                            onClick={remove}
-                        >
-                            Remove
-                        </button>
-                        <FieldError
-                            message={error}
-                            className="w-full text-sm"
-                        />
-                    </div>
-                ) : (
-                    // the row stays in place; a second click on it closes the form
-                    <>
-                        <div
-                            className={`flex items-center gap-1 ${reordering ? "pl-2" : "transition-colors hover:bg-base-200/50"} ${editing ? "border-b border-base-300" : ""}`}
-                        >
-                            {grip}
-                            <button
-                                type="button"
-                                className="flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3 px-4 py-3 text-left focus-visible:-outline-offset-2 disabled:cursor-default"
-                                disabled={reordering}
-                                aria-expanded={editing}
-                                onClick={() =>
-                                    editing ? form.close() : form.open()
-                                }
+                            <span
+                                className={`min-w-0 flex-1 ${service.active && !categoryHidden ? "" : "opacity-50"}`}
                             >
-                                <span
-                                    className={`min-w-0 flex-1 ${service.active && !categoryHidden ? "" : "opacity-50"}`}
-                                >
-                                    <span className="block font-semibold">
-                                        {service.name}
-                                    </span>
-                                    <span className="line-clamp-2 text-sm opacity-70">
-                                        {[
-                                            `${service.durationMin} min`,
-                                            service.bufferMin > 0 &&
-                                                `+ ${service.bufferMin} min break`,
-                                            service.description,
-                                        ]
-                                            .filter(Boolean)
-                                            .join(" · ")}
-                                    </span>
+                                <span className="block font-semibold">
+                                    {service.name}
                                 </span>
-                                {!service.active && <HiddenBadge />}
-                                <span
-                                    className={`shrink-0 font-bold tabular-nums ${service.active && !categoryHidden ? "" : "opacity-50"}`}
-                                >
-                                    {priceLabel(service.price)}
+                                <span className="line-clamp-2 text-sm opacity-70">
+                                    {[
+                                        `${service.durationMin} min`,
+                                        service.bufferMin > 0 &&
+                                            `+ ${service.bufferMin} min break`,
+                                        service.description,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(" · ")}
                                 </span>
-                            </button>
-                        </div>
-                        {editing && (
-                            <div>
-                                <ServiceEditor
-                                    title="Edit service"
-                                    defaultValues={service}
-                                    save={(values) =>
-                                        updateService(service.id, values)
-                                    }
-                                    onClose={form.close}
-                                    onRemove={() => {
-                                        form.close();
-                                        setRemoving(true);
-                                    }}
-                                >
-                                    <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm font-semibold">
-                                        Show to clients
-                                        <input
-                                            type="checkbox"
-                                            className="toggle checked:border-primary checked:bg-primary checked:text-primary-content"
-                                            checked={service.active}
-                                            onChange={toggleVisibility}
-                                        />
-                                    </label>
-                                    <FieldError
-                                        message={error}
-                                        className="w-full text-right text-sm"
+                            </span>
+                            {!service.active && <HiddenBadge />}
+                            <span
+                                className={`shrink-0 font-bold tabular-nums ${service.active && !categoryHidden ? "" : "opacity-50"}`}
+                            >
+                                {priceLabel(service.price)}
+                            </span>
+                        </button>
+                    </div>
+                    {editing && (
+                        <div>
+                            <ServiceEditor
+                                title="Edit service"
+                                defaultValues={service}
+                                save={(values) =>
+                                    updateService(service.id, values)
+                                }
+                                onClose={form.close}
+                                onRemove={() => {
+                                    form.close();
+                                    setRemoving(true);
+                                }}
+                            >
+                                <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm font-semibold">
+                                    Show to clients
+                                    <input
+                                        type="checkbox"
+                                        className="toggle checked:border-primary checked:bg-primary checked:text-primary-content"
+                                        checked={service.active}
+                                        onChange={toggleVisibility}
                                     />
-                                </ServiceEditor>
-                            </div>
-                        )}
-                    </>
-                )
-            }
+                                </label>
+                                <FieldError
+                                    message={error}
+                                    className="w-full text-right text-sm"
+                                />
+                            </ServiceEditor>
+                        </div>
+                    )}
+                    {removing && (
+                        <ConfirmDialog
+                            title={`Remove ${service.name}?`}
+                            error={error}
+                            onCancel={() => {
+                                setRemoving(false);
+                                setError("");
+                            }}
+                            onConfirm={remove}
+                        />
+                    )}
+                </>
+            )}
         </Sortable>
     );
 }

@@ -4,15 +4,14 @@ import { CategoryMenu } from "./CategoryMenu";
 import {
     categoriesQuery,
     type Category,
-    removeCategory,
     renameCategory,
     setCategoryVisibility,
 } from "../api/categories";
-import { servicesQuery } from "../api/services";
 import { useOpenForm } from "../lib/openForm";
 import { HiddenBadge } from "./HiddenBadge";
 import { CategoryForm } from "./CategoryForm";
 import { FieldError } from "./FieldError";
+import { RemoveCategory } from "./RemoveCategory";
 
 type Props = {
     category: Category;
@@ -46,24 +45,6 @@ export function CategoryHeader({ category, handle }: Props) {
         }
     }
 
-    async function remove() {
-        setError("");
-        try {
-            const response = await removeCategory(category.id);
-            if (!response.ok && response.status !== 404) {
-                setError("Could not remove the category. Try again.");
-                return;
-            }
-            // its services lose their category
-            await queryClient.invalidateQueries({
-                queryKey: servicesQuery.queryKey,
-            });
-            await refresh();
-        } catch {
-            setError("Cannot reach the server.");
-        }
-    }
-
     if (form.isOpen) {
         return (
             <div className="p-3">
@@ -73,32 +54,6 @@ export function CategoryHeader({ category, handle }: Props) {
                     onSaved={refresh}
                     onClose={form.close}
                 />
-            </div>
-        );
-    }
-
-    if (removing) {
-        return (
-            <div className="flex flex-wrap items-center justify-end gap-2 rounded-t-xl bg-error/10 px-4 py-2">
-                <p className="mr-auto text-sm">
-                    Remove <strong>{category.name}</strong>? Its services will
-                    have no category.
-                </p>
-                <button
-                    type="button"
-                    className="btn rounded-full btn-ghost btn-sm"
-                    onClick={() => setRemoving(false)}
-                >
-                    Cancel
-                </button>
-                <button
-                    type="button"
-                    className="btn rounded-full shadow-none btn-error btn-sm"
-                    onClick={remove}
-                >
-                    Remove
-                </button>
-                <FieldError message={error} className="w-full text-sm" />
             </div>
         );
     }
@@ -125,6 +80,12 @@ export function CategoryHeader({ category, handle }: Props) {
                 )}
             </div>
             <FieldError message={error} className="px-4 py-1 text-sm" />
+            {removing && (
+                <RemoveCategory
+                    category={category}
+                    onCancel={() => setRemoving(false)}
+                />
+            )}
         </>
     );
 }

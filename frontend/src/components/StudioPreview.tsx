@@ -66,7 +66,7 @@ export function StudioPreview({
                         {/* a long list scrolls inside the phone, without dragging the page along.
                         Focusable so the keyboard can scroll it */}
                         <div
-                            className="max-h-[max(16rem,calc(100dvh-22rem))] min-h-64 [scrollbar-width:thin] overflow-y-auto overscroll-contain px-5 pt-2 pb-6"
+                            className="max-h-[max(16rem,calc(100dvh-22rem))] min-h-64 [scrollbar-width:thin] [scrollbar-gutter:stable_both-edges] overflow-y-auto overscroll-contain px-4 pt-2 pb-6"
                             tabIndex={0}
                             role="region"
                             aria-label="Services on your page"

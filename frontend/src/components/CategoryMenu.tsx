@@ -62,7 +62,13 @@ export function CategoryMenu({
                         </button>
                     </li>
                     <li>
-                        <button type="button" onClick={onRename}>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setOpen(false);
+                                onRename();
+                            }}
+                        >
                             Rename
                         </button>
                     </li>
@@ -70,9 +76,12 @@ export function CategoryMenu({
                         <button
                             type="button"
                             className="text-error"
-                            onClick={onRemove}
+                            onClick={() => {
+                                setOpen(false);
+                                onRemove();
+                            }}
                         >
-                            Delete
+                            Remove
                         </button>
                     </li>
                 </ul>
