@@ -46,7 +46,7 @@ export function ProfessionPicker({
             {loading ? (
                 <p className="text-sm opacity-70">Loading…</p>
             ) : (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div className="grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3">
                     {professions.map((p) => {
                         const Icon = PROFESSION_ICONS[p.code] ?? Ellipsis;
                         return (
