@@ -61,6 +61,12 @@ export function ServiceEditor({ title, defaultValues, save, onClose }: Props) {
 
     const current = useWatch({ control });
 
+    const { data: services } = useQuery(servicesQuery);
+    // the categories already in use, to be picked with one tap
+    const categories = [
+        ...new Set((services ?? []).flatMap((s) => s.category || [])),
+    ];
+
     const { data: studio } = useQuery(studioQuery);
     const { data: professions } = useQuery(professionsQuery);
     const example = serviceExample(
@@ -121,6 +127,48 @@ export function ServiceEditor({ title, defaultValues, save, onClose }: Props) {
                     {...register("name")}
                 />
                 {errorUnder("name")}
+            </div>
+
+            <div>
+                <label
+                    htmlFor={`${id}-category`}
+                    className="mb-1 block text-sm font-semibold"
+                >
+                    Category{" "}
+                    <span className="font-normal opacity-70">(optional)</span>
+                </label>
+                <input
+                    type="text"
+                    maxLength={50}
+                    placeholder={example.category}
+                    className={boxClass}
+                    {...describe("category")}
+                    {...register("category")}
+                />
+                {errorUnder("category")}
+                {categories.length > 0 && (
+                    <div
+                        className="mt-2 flex flex-wrap gap-1"
+                        role="group"
+                        aria-label="Your categories"
+                    >
+                        {categories.map((category) => (
+                            <button
+                                key={category}
+                                type="button"
+                                className={`btn h-10 rounded-full shadow-none btn-sm sm:h-7 ${current.category === category ? "border-primary bg-primary/10 text-primary" : "border-transparent bg-base-200/60"}`}
+                                aria-pressed={current.category === category}
+                                onClick={() =>
+                                    setValue("category", category, {
+                                        shouldValidate: true,
+                                    })
+                                }
+                            >
+                                {category}
+                            </button>
+                        ))}
+                    </div>
+                )}
             </div>
 
             <div>

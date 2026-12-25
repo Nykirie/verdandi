@@ -143,6 +143,24 @@ class CatalogControllerIT extends AbstractPostgresTest {
     }
 
     @Test
+    void addService_keepsTheOptionalCategory() throws Exception {
+        LoggedInUser ana = userWithStudio("ana@example.com", "ana-nails");
+
+        add(ana, body("Manicure").replace("}", ",\"category\":\"  Hands \"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.category").value("Hands"));
+    }
+
+    @Test
+    void addService_whenTheCategoryIsTooLong_returns400() throws Exception {
+        LoggedInUser ana = userWithStudio("ana@example.com", "ana-nails");
+
+        add(ana, body("Manicure").replace("}", ",\"category\":\"%s\"}".formatted("a".repeat(51))))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.fieldErrors[0].field").value("category"));
+    }
+
+    @Test
     void updateService_changesTheService() throws Exception {
         LoggedInUser ana = userWithStudio("ana@example.com", "ana-nails");
         UUID id = serviceOf(ana);

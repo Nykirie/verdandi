@@ -12,6 +12,7 @@ import java.math.BigDecimal;
 public record OfferServiceRequest(
     @NotBlank @Size(max = 100) String name,
     @Size(max = 500) String description,
+    @Size(max = 50) String category,
     @NotNull @Positive Integer durationMin,
     @NotNull @PositiveOrZero Integer bufferMin,
     @NotNull @PositiveOrZero @Digits(integer = 8, fraction = 2) BigDecimal price) {

@@ -1,0 +1,2 @@
+ALTER TABLE service
+  ADD COLUMN category VARCHAR(50);

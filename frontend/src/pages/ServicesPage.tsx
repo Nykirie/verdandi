@@ -5,6 +5,7 @@ import { Navigate } from "react-router";
 import { UnauthorizedError } from "../api/client";
 import {
     createService,
+    type OfferedService,
     removeService,
     servicesQuery,
     updateService,
@@ -16,6 +17,16 @@ const surfaceClass = "rounded-xl border border-base-300 bg-base-100";
 
 const priceLabel = (price: number) =>
     price === 0 ? "Free" : `€${price.toFixed(2)}`;
+
+/** Services by category, in the order they appear; the ones without a category come last. */
+function groupByCategory(services: OfferedService[]) {
+    const groups = new Map<string, OfferedService[]>();
+    for (const service of services) {
+        const category = service.category ?? "";
+        groups.set(category, [...(groups.get(category) ?? []), service]);
+    }
+    return [...groups].sort(([a], [b]) => Number(!a) - Number(!b));
+}
 
 export function ServicesPage() {
     const { data: services, isPending, error } = useQuery(servicesQuery);
@@ -84,110 +95,122 @@ export function ServicesPage() {
 
             <FieldError message={removeError} className="mt-4 text-sm" />
 
-            {services.length > 0 && (
-                <ul
-                    className={`mt-4 divide-y divide-base-300 overflow-hidden ${surfaceClass}`}
-                >
-                    {services.map((service) => (
-                        <li key={service.id}>
-                            {editing === service.id ? (
-                                <div className="p-4">
-                                    <ServiceEditor
-                                        title="Edit service"
-                                        defaultValues={service}
-                                        save={(values) =>
-                                            updateService(service.id, values)
-                                        }
-                                        onClose={close}
-                                    />
-                                </div>
-                            ) : removing === service.id ? (
-                                <div className="flex min-h-18 flex-wrap items-center justify-end gap-2 bg-error/10 px-4 py-3">
-                                    <p className="mr-auto">
-                                        Remove <strong>{service.name}</strong>?
-                                    </p>
-                                    <button
-                                        type="button"
-                                        className="btn rounded-full btn-ghost btn-sm"
-                                        onClick={() => setRemoving(null)}
-                                    >
-                                        Cancel
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className="btn rounded-full shadow-none btn-error btn-sm"
-                                        onClick={() => remove(service.id)}
-                                    >
-                                        Remove
-                                    </button>
-                                </div>
-                            ) : (
-                                <div className="group flex min-h-18 items-center gap-3 px-3 py-3 transition-colors hover:bg-base-200/40 sm:px-4">
-                                    <p className="flex size-12 shrink-0 flex-col items-center justify-center rounded-full bg-primary/10 leading-none text-primary">
-                                        <span className="font-bold tabular-nums">
-                                            {service.durationMin}
-                                        </span>
-                                        <span className="text-[0.65rem]">
-                                            min
-                                        </span>
-                                    </p>
-                                    <div className="min-w-0 flex-1">
-                                        <p className="font-semibold">
-                                            {service.name}
+            {groupByCategory(services).map(([category, items], _, groups) => (
+                <section key={category} className="mt-4">
+                    {(category || groups.length > 1) && (
+                        <h2 className="mb-2 px-1 text-sm! opacity-70">
+                            {category || "Other"}
+                        </h2>
+                    )}
+                    <ul
+                        className={`divide-y divide-base-300 overflow-hidden ${surfaceClass}`}
+                    >
+                        {items.map((service) => (
+                            <li key={service.id}>
+                                {editing === service.id ? (
+                                    <div className="p-4">
+                                        <ServiceEditor
+                                            title="Edit service"
+                                            defaultValues={service}
+                                            save={(values) =>
+                                                updateService(
+                                                    service.id,
+                                                    values,
+                                                )
+                                            }
+                                            onClose={close}
+                                        />
+                                    </div>
+                                ) : removing === service.id ? (
+                                    <div className="flex min-h-18 flex-wrap items-center justify-end gap-2 bg-error/10 px-4 py-3">
+                                        <p className="mr-auto">
+                                            Remove{" "}
+                                            <strong>{service.name}</strong>?
                                         </p>
-                                        {service.description && (
-                                            <p className="line-clamp-2 text-sm whitespace-pre-line opacity-70">
-                                                {service.description}
+                                        <button
+                                            type="button"
+                                            className="btn rounded-full btn-ghost btn-sm"
+                                            onClick={() => setRemoving(null)}
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="btn rounded-full shadow-none btn-error btn-sm"
+                                            onClick={() => remove(service.id)}
+                                        >
+                                            Remove
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="group flex min-h-18 items-center gap-3 px-3 py-3 transition-colors hover:bg-base-200/40 sm:px-4">
+                                        <p className="flex size-12 shrink-0 flex-col items-center justify-center rounded-full bg-primary/10 leading-none text-primary">
+                                            <span className="font-bold tabular-nums">
+                                                {service.durationMin}
+                                            </span>
+                                            <span className="text-[0.65rem]">
+                                                min
+                                            </span>
+                                        </p>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="font-semibold">
+                                                {service.name}
                                             </p>
-                                        )}
-                                        {/* on a phone the price goes under the name, so the name has room */}
-                                        <p className="text-sm sm:hidden">
+                                            {service.description && (
+                                                <p className="line-clamp-2 text-sm whitespace-pre-line opacity-70">
+                                                    {service.description}
+                                                </p>
+                                            )}
+                                            {/* on a phone the price goes under the name, so the name has room */}
+                                            <p className="text-sm sm:hidden">
+                                                {priceLabel(service.price)}
+                                            </p>
+                                            {service.bufferMin > 0 && (
+                                                <p className="text-sm opacity-70">
+                                                    + {service.bufferMin} min
+                                                    break
+                                                </p>
+                                            )}
+                                        </div>
+                                        <p className="hidden font-bold tabular-nums sm:block">
                                             {priceLabel(service.price)}
                                         </p>
-                                        {service.bufferMin > 0 && (
-                                            <p className="text-sm opacity-70">
-                                                + {service.bufferMin} min break
-                                            </p>
-                                        )}
+                                        {/* quieter until the row is pointed at or focused; touch screens have no hover */}
+                                        <div className="flex transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 sm:opacity-60">
+                                            <button
+                                                type="button"
+                                                className="btn btn-square btn-ghost btn-sm"
+                                                aria-label={`Edit ${service.name}`}
+                                                onClick={() =>
+                                                    setEditing(service.id)
+                                                }
+                                            >
+                                                <Pencil
+                                                    size={16}
+                                                    strokeWidth={1.5}
+                                                />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="btn btn-square btn-ghost btn-sm hover:text-error"
+                                                aria-label={`Remove ${service.name}`}
+                                                onClick={() =>
+                                                    setRemoving(service.id)
+                                                }
+                                            >
+                                                <Trash2
+                                                    size={16}
+                                                    strokeWidth={1.5}
+                                                />
+                                            </button>
+                                        </div>
                                     </div>
-                                    <p className="hidden font-bold tabular-nums sm:block">
-                                        {priceLabel(service.price)}
-                                    </p>
-                                    {/* quieter until the row is pointed at or focused; touch screens have no hover */}
-                                    <div className="flex transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 sm:opacity-60">
-                                        <button
-                                            type="button"
-                                            className="btn btn-square btn-ghost btn-sm"
-                                            aria-label={`Edit ${service.name}`}
-                                            onClick={() =>
-                                                setEditing(service.id)
-                                            }
-                                        >
-                                            <Pencil
-                                                size={16}
-                                                strokeWidth={1.5}
-                                            />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="btn btn-square btn-ghost btn-sm hover:text-error"
-                                            aria-label={`Remove ${service.name}`}
-                                            onClick={() =>
-                                                setRemoving(service.id)
-                                            }
-                                        >
-                                            <Trash2
-                                                size={16}
-                                                strokeWidth={1.5}
-                                            />
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
-                        </li>
-                    ))}
-                </ul>
-            )}
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            ))}
         </main>
     );
 }
