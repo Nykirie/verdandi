@@ -27,6 +27,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -121,6 +122,27 @@ class CatalogControllerIT extends AbstractPostgresTest {
     }
 
     @Test
+    void addService_keepsTheOptionalDescription() throws Exception {
+        LoggedInUser ana = userWithStudio("ana@example.com", "ana-nails");
+
+        add(ana, bodyWithDescription("  Cleaning and polish  "))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.description").value("Cleaning and polish"));
+        add(ana, bodyWithDescription("   "))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.description").doesNotExist());
+    }
+
+    @Test
+    void addService_whenTheDescriptionIsTooLong_returns400() throws Exception {
+        LoggedInUser ana = userWithStudio("ana@example.com", "ana-nails");
+
+        add(ana, bodyWithDescription("a".repeat(501)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.fieldErrors[0].field").value("description"));
+    }
+
+    @Test
     void updateService_changesTheService() throws Exception {
         LoggedInUser ana = userWithStudio("ana@example.com", "ana-nails");
         UUID id = serviceOf(ana);
@@ -145,6 +167,33 @@ class CatalogControllerIT extends AbstractPostgresTest {
         assertThat(catalogRepository.findById(anasService)).map(OfferedService::getName).contains("Manicure");
     }
 
+    @Test
+    void removeService_deletesIt() throws Exception {
+        LoggedInUser ana = userWithStudio("ana@example.com", "ana-nails");
+        UUID id = serviceOf(ana);
+
+        remove(ana, id).andExpect(status().isNoContent());
+
+        assertThat(catalogRepository.findById(id)).isEmpty();
+    }
+
+    @Test
+    void removeService_whenItBelongsToAnotherStudio_returns404AndKeepsIt() throws Exception {
+        LoggedInUser ana = userWithStudio("ana@example.com", "ana-nails");
+        LoggedInUser bobi = userWithStudio("bobi@example.com", "bobi-nails");
+        UUID anasService = serviceOf(ana);
+
+        remove(bobi, anasService)
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.code").value("SERVICE_NOT_FOUND"));
+
+        assertThat(catalogRepository.findById(anasService)).isPresent();
+    }
+
+    private ResultActions remove(LoggedInUser user, UUID id) throws Exception {
+        return mockMvc.perform(delete(SERVICES_URL + "/" + id).session(user.session()).with(csrf()));
+    }
+
     private LoggedInUser userWithStudio(String email, String slug) throws Exception {
         LoggedInUser user = loginHelper.logInAsSpecialist(email);
         studioRepository.save(new Studio(user.id(), profession.getId(), slug, "Studio"));
@@ -166,6 +215,10 @@ class CatalogControllerIT extends AbstractPostgresTest {
     private ResultActions update(LoggedInUser user, UUID id, String json) throws Exception {
         return mockMvc.perform(put(SERVICES_URL + "/" + id).session(user.session()).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private static String bodyWithDescription(String description) {
+        return body("Manicure").replace("}", ",\"description\":\"%s\"}".formatted(description));
     }
 
     private static String body(String name) {

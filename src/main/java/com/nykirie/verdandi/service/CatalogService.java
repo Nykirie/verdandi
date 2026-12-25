@@ -41,6 +41,7 @@ public class CatalogService {
         UUID studioId = getStudioIdByOwnerId(ownerId);
         OfferedService service = new OfferedService(studioId, request.name().strip(), request.durationMin(),
             request.bufferMin(), request.price(), repository.findMaxSortOrder(studioId) + 1);
+        service.setDescription(cleanDescription(request.description()));
         return OfferedServiceResponse.from(repository.save(service));
     }
 
@@ -48,15 +49,24 @@ public class CatalogService {
     public OfferedServiceResponse updateService(UUID ownerId, UUID serviceId, OfferServiceRequest request) {
         OfferedService service = repository.findByIdAndStudioId(serviceId, getStudioIdByOwnerId(ownerId))
             .orElseThrow(OfferedServiceNotFoundException::new);
-        apply(service, request);
-        return OfferedServiceResponse.from(service);
-    }
-
-    private void apply(OfferedService service, OfferServiceRequest request) {
         service.setName(request.name().strip());
+        service.setDescription(cleanDescription(request.description()));
         service.setDurationMin(request.durationMin());
         service.setBufferMin(request.bufferMin());
         service.setPrice(request.price());
+        return OfferedServiceResponse.from(service);
+    }
+
+    @Transactional
+    public void removeService(UUID ownerId, UUID serviceId) {
+        OfferedService service = repository.findByIdAndStudioId(serviceId, getStudioIdByOwnerId(ownerId))
+            .orElseThrow(OfferedServiceNotFoundException::new);
+        repository.delete(service);
+    }
+
+    /** A blank description is the same as none. */
+    private String cleanDescription(String description) {
+        return description == null || description.isBlank() ? null : description.strip();
     }
 
     private UUID getStudioIdByOwnerId(UUID ownerId) {
