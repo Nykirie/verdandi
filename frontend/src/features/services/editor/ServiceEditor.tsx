@@ -9,6 +9,7 @@ import { professionsQuery } from "../../../api/professions";
 import { studioQuery } from "../../../api/studios";
 import { serviceExample } from "./serviceExamples";
 import { FieldError } from "../../../components/FieldError";
+import { expectOk, useServerAction } from "../../../lib/useServerAction";
 
 const numberFields = [
     {
@@ -38,11 +39,10 @@ const labelClass = "mb-1.5 block text-sm font-semibold";
 const optionalClass = "font-normal opacity-70";
 // white until picked, then filled
 const chipClass = (chosen: boolean) =>
-    `btn h-10 rounded-full shadow-none btn-sm sm:h-7 ${chosen ? "btn-primary" : "border-base-300 bg-base-100 font-normal"}`;
+    `btn h-7 rounded-full text-xs shadow-none btn-sm sm:text-sm ${chosen ? "btn-primary" : "border-base-300 bg-base-100 font-normal"}`;
 // the unit inside the box replaces the browser's up and down arrows
 const numberClass =
     "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none";
-import { expectOk, useServerAction } from "../../../lib/useServerAction";
 
 type Props = {
     title: string;
