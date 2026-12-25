@@ -19,7 +19,7 @@ import { type OnboardingForm, onboardingSchema } from "../api/schemas";
 import { previewSlug } from "../lib/previewSlug";
 import { professionsQuery } from "../api/professions";
 import { FieldError } from "../components/FieldError";
-import { createStudio, studiosQuery } from "../api/studios";
+import { createStudio, studioQuery } from "../api/studios";
 
 const OTHER_PROFESSION = "Other";
 const OTHER_CODE = "OTHER";
@@ -45,7 +45,7 @@ export function OnboardingPage() {
     const queryClient = useQueryClient();
     const [formError, setFormError] = useState("");
 
-    const { data: studios } = useQuery(studiosQuery);
+    const { data: studio } = useQuery(studioQuery);
     const { data: professions, isPending: professionsPending } =
         useQuery(professionsQuery);
 
@@ -65,7 +65,7 @@ export function OnboardingPage() {
     const professionId = watch("professionId");
 
     // A user who already has a studio has nothing to set up here.
-    if (studios && studios.length > 0) return <Navigate to="/" replace />;
+    if (studio) return <Navigate to="/" replace />;
 
     // "Other" always goes last; the rest are sorted by name.
     const sortedProfessions = [...(professions ?? [])].sort((a, b) => {
@@ -94,7 +94,7 @@ export function OnboardingPage() {
             );
             if (response.ok) {
                 await queryClient.invalidateQueries({
-                    queryKey: studiosQuery.queryKey,
+                    queryKey: studioQuery.queryKey,
                 });
                 navigate("/", { replace: true });
             } else if (response.status === 409) {

@@ -15,8 +15,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/studios")
@@ -24,8 +22,8 @@ public class StudioController {
     private final StudioService service;
 
     @GetMapping
-    public ResponseEntity<List<StudioResponse>> getAllStudios(@AuthenticationPrincipal AppUserPrincipal principal) {
-        List<StudioResponse> responses = service.getAllStudiosForOwner(principal.getId());
+    public ResponseEntity<StudioResponse> getStudio(@AuthenticationPrincipal AppUserPrincipal principal) {
+        StudioResponse responses = service.getStudioForOwner(principal.getId());
         return ResponseEntity.ok(responses);
     }
 

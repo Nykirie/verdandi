@@ -15,19 +15,23 @@ async function csrfToken(): Promise<string> {
 
 export class UnauthorizedError extends Error {}
 
+export class NotFoundError extends Error {}
+
 export async function getJson<T>(url: string): Promise<T> {
     const response = await fetch(url);
     if (response.status === 401) throw new UnauthorizedError();
+    if (response.status === 404) throw new NotFoundError();
     if (!response.ok) throw new Error("Something went wrong.");
     return response.json();
 }
-export async function post(
+async function send(
+    method: "POST" | "PUT",
     url: string,
     body: BodyInit,
     contentType: string,
 ): Promise<Response> {
     return fetch(url, {
-        method: "POST",
+        method,
         headers: {
             "Content-Type": contentType,
             "X-XSRF-TOKEN": await csrfToken(),
@@ -35,4 +39,12 @@ export async function post(
         body,
         redirect: "manual",
     });
+}
+
+export function post(url: string, body: BodyInit, contentType: string) {
+    return send("POST", url, body, contentType);
+}
+
+export function put(url: string, body: BodyInit, contentType: string) {
+    return send("PUT", url, body, contentType);
 }

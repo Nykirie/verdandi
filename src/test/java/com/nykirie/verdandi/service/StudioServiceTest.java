@@ -7,6 +7,7 @@ import com.nykirie.verdandi.entity.Studio;
 import com.nykirie.verdandi.exception.InvalidProfessionException;
 import com.nykirie.verdandi.exception.SlugIsReservedException;
 import com.nykirie.verdandi.exception.StudioLimitException;
+import com.nykirie.verdandi.exception.StudioNotFoundException;
 import com.nykirie.verdandi.repository.StudioRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,12 +16,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -111,20 +111,22 @@ class StudioServiceTest {
     }
 
     @Test
-    void getAllStudios_returnsTheStudiosForOwnerOfTheOwnerOnly() {
+    void getStudioForOwner_returnsTheStudioOfTheOwner() {
         Studio studio = new Studio(OWNER_ID, PROFESSION_ID, SLUG, NAME);
-        when(studioRepository.findAllByOwnerId(OWNER_ID)).thenReturn(List.of(studio));
+        when(studioRepository.findByOwnerId(OWNER_ID)).thenReturn(Optional.of(studio));
 
-        assertThat(studioService.getAllStudiosForOwner(OWNER_ID))
-            .extracting(StudioResponse::slug, StudioResponse::name)
-            .containsExactly(tuple(SLUG, NAME));
+        StudioResponse response = studioService.getStudioForOwner(OWNER_ID);
+
+        assertThat(response.slug()).isEqualTo(SLUG);
+        assertThat(response.name()).isEqualTo(NAME);
     }
 
     @Test
-    void getAllStudios_ForOwner_whenOwnerHasNone_returnsAnEmptyList() {
-        when(studioRepository.findAllByOwnerId(OWNER_ID)).thenReturn(List.of());
+    void getStudioForOwner_whenOwnerHasNone_throwsStudioNotFound() {
+        when(studioRepository.findByOwnerId(OWNER_ID)).thenReturn(Optional.empty());
 
-        assertThat(studioService.getAllStudiosForOwner(OWNER_ID)).isEmpty();
+        assertThatThrownBy(() -> studioService.getStudioForOwner(OWNER_ID))
+            .isInstanceOf(StudioNotFoundException.class);
     }
 
     private void givenActiveProfession() {

@@ -42,16 +42,19 @@ class StudioRepositoryIT extends AbstractPostgresTest {
     }
 
     @Test
-    void findAllByOwnerId_whenOwnerHasTwoStudios_returnsOnlyHisStudios() {
+    void findByOwnerId_returnsOnlyTheStudioOfThatOwner() {
         UUID owner = createOwner();
-        UUID otherOwner = createOwner();
         studioRepository.save(new Studio(owner, profession.getId(), "maria-nails", "Maria Nails"));
-        studioRepository.save(new Studio(owner, profession.getId(), "maria-hair", "Maria Hair"));
-        studioRepository.saveAndFlush(new Studio(otherOwner, profession.getId(), "ana-massage", "Ana Massage"));
+        studioRepository.saveAndFlush(new Studio(createOwner(), profession.getId(), "ana-massage", "Ana Massage"));
 
-        assertThat(studioRepository.findAllByOwnerId(owner))
-            .extracting(Studio::getSlug)
-            .containsExactlyInAnyOrder("maria-nails", "maria-hair");
+        assertThat(studioRepository.findByOwnerId(owner))
+            .map(Studio::getSlug)
+            .contains("maria-nails");
+    }
+
+    @Test
+    void findByOwnerId_whenOwnerHasNoStudio_returnsEmpty() {
+        assertThat(studioRepository.findByOwnerId(createOwner())).isEmpty();
     }
 
     @Test

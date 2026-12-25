@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getJson, post } from "./client";
+import { getJson, NotFoundError, post } from "./client";
 
 export type Studio = {
     studioId: string;
@@ -9,8 +9,14 @@ export type Studio = {
     name: string;
 };
 
-export async function getStudios(): Promise<Studio[]> {
-    return getJson<Studio[]>("/api/v1/studios");
+/** Resolves to null when the user has not created a studio yet. */
+export async function getStudio(): Promise<Studio | null> {
+    try {
+        return await getJson<Studio>("/api/v1/studios");
+    } catch (error) {
+        if (error instanceof NotFoundError) return null;
+        throw error;
+    }
 }
 
 export function createStudio(
@@ -25,7 +31,7 @@ export function createStudio(
     );
 }
 
-export const studiosQuery = queryOptions({
-    queryKey: ["studios"],
-    queryFn: getStudios,
+export const studioQuery = queryOptions({
+    queryKey: ["studio"],
+    queryFn: getStudio,
 });
