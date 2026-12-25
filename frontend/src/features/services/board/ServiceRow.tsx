@@ -1,4 +1,3 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
     type OfferedService,
@@ -6,14 +5,15 @@ import {
     servicesQuery,
     setServiceVisibility,
     updateService,
-} from "../../api/services";
-import { priceLabel } from "./serviceList";
-import { useOpenForm } from "./openForm";
-import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { FieldError } from "../../components/FieldError";
-import { HiddenBadge } from "./HiddenBadge";
-import { ServiceEditor } from "./ServiceEditor";
+} from "../../../api/services";
+import { priceLabel } from "../serviceList";
+import { useOpenForm } from "../openForm";
+import { ConfirmDialog } from "../../../components/ConfirmDialog";
+import { FieldError } from "../../../components/FieldError";
+import { HiddenBadge } from "../HiddenBadge";
+import { ServiceEditor } from "../editor/ServiceEditor";
 import { Sortable } from "./Sortable";
+import { expectOk, useServerAction } from "../../../lib/useServerAction";
 
 type Props = {
     service: OfferedService;
@@ -33,42 +33,26 @@ export function ServiceRow({
 }: Props) {
     const [removing, setRemoving] = useState(false);
     const form = useOpenForm(`edit:${service.id}`);
-    const [error, setError] = useState("");
-    const queryClient = useQueryClient();
+    const { error, setError, run } = useServerAction([servicesQuery.queryKey]);
 
     const editing = form.isOpen && !reordering;
 
-    async function toggleVisibility() {
-        setError("");
-        try {
-            const response = await setServiceVisibility(
-                service.id,
-                !service.active,
-            );
-            if (!response.ok) setError("Could not save. Try again.");
-            await queryClient.invalidateQueries({
-                queryKey: servicesQuery.queryKey,
-            });
-        } catch {
-            setError("Cannot reach the server.");
-        }
+    function toggleVisibility() {
+        run(() =>
+            expectOk(
+                setServiceVisibility(service.id, !service.active),
+                "Could not save. Try again.",
+            ),
+        );
     }
 
-    async function remove() {
-        setError("");
-        try {
+    function remove() {
+        run(async () => {
             const response = await removeService(service.id);
             // 404 means it is already gone, so the list only needs refreshing
-            if (!response.ok && response.status !== 404) {
-                setError("Could not remove the service. Try again.");
-                return;
-            }
-            await queryClient.invalidateQueries({
-                queryKey: servicesQuery.queryKey,
-            });
-        } catch {
-            setError("Cannot reach the server.");
-        }
+            if (!response.ok && response.status !== 404)
+                return "Could not remove the service. Try again.";
+        });
     }
 
     return (

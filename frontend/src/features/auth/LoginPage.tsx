@@ -1,5 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { LoginForm, loginSchema } from "../../api/schemas";
 import { useForm } from "react-hook-form";
@@ -7,11 +6,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { FieldError } from "../../components/FieldError";
 import { PasswordInput } from "./PasswordInput";
 import { logIn } from "../../api/auth";
+import { useServerAction } from "../../lib/useServerAction";
 
 export function LoginPage() {
     const justRegistered = useLocation().state?.registered === true;
 
-    const [formError, setFormError] = useState("");
+    const { error: formError, run } = useServerAction();
     const {
         register: field,
         handleSubmit,
@@ -21,22 +21,14 @@ export function LoginPage() {
     const queryClient = useQueryClient();
 
     async function onSubmit(values: LoginForm) {
-        setFormError("");
-
-        try {
+        await run(async () => {
             const response = await logIn(values.email, values.password);
-            if (response.ok) {
-                // forget the failed "dashboard" answer from before the login
-                queryClient.clear();
-                navigate("/", { replace: true });
-            } else if (response.status === 401) {
-                setFormError("Wrong email or password.");
-            } else {
-                setFormError("Something went wrong. Please try again.");
-            }
-        } catch {
-            setFormError("Cannot reach the server.");
-        }
+            if (response.status === 401) return "Wrong email or password.";
+            if (!response.ok) return "Something went wrong. Please try again.";
+            // forget the failed "dashboard" answer from before the login
+            queryClient.clear();
+            navigate("/", { replace: true });
+        });
     }
 
     return (

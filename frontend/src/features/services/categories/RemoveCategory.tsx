@@ -1,12 +1,13 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import {
     categoriesQuery,
     type Category,
     removeCategory,
-} from "../../api/categories";
-import { reorderServices, servicesQuery } from "../../api/services";
-import { ConfirmDialog } from "../../components/ConfirmDialog";
+} from "../../../api/categories";
+import { reorderServices, servicesQuery } from "../../../api/services";
+import { ConfirmDialog } from "../../../components/ConfirmDialog";
+import { useServerAction } from "../../../lib/useServerAction";
 
 type Props = {
     category: Category;
@@ -20,8 +21,10 @@ export function RemoveCategory({ category, onCancel }: Props) {
     const others = categories.filter((c) => c.id !== category.id);
     const moving = services.filter((s) => s.categoryId === category.id);
     const [target, setTarget] = useState<string | null>(others[0]?.id ?? null);
-    const [error, setError] = useState("");
-    const queryClient = useQueryClient();
+    const { error, run } = useServerAction([
+        servicesQuery.queryKey,
+        categoriesQuery.queryKey,
+    ]);
 
     // the server takes the whole list at once; the moved ones go to its end
     function move() {
@@ -35,25 +38,14 @@ export function RemoveCategory({ category, onCancel }: Props) {
         ]);
     }
 
-    async function remove() {
-        setError("");
-        try {
+    function remove() {
+        run(async () => {
             // first the services, so a failure leaves the category as it was
-            if (moving.length > 0 && !(await move()).ok) {
-                setError("Could not move the services. Try again.");
-            } else {
-                const response = await removeCategory(category.id);
-                if (!response.ok && response.status !== 404)
-                    setError("Could not remove the category. Try again.");
-            }
-        } catch {
-            setError("Cannot reach the server.");
-        }
-        await queryClient.invalidateQueries({
-            queryKey: servicesQuery.queryKey,
-        });
-        await queryClient.invalidateQueries({
-            queryKey: categoriesQuery.queryKey,
+            if (moving.length > 0 && !(await move()).ok)
+                return "Could not move the services. Try again.";
+            const response = await removeCategory(category.id);
+            if (!response.ok && response.status !== 404)
+                return "Could not remove the category. Try again.";
         });
     }
 

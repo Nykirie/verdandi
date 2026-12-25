@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -7,11 +6,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { FieldError } from "../../components/FieldError";
 import { PasswordInput } from "./PasswordInput";
 import { logIn, register } from "../../api/auth";
+import { useServerAction } from "../../lib/useServerAction";
 
 export function RegisterPage() {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
-    const [formError, setFormError] = useState("");
+    const { error: formError, run } = useServerAction();
     const {
         register: field,
         handleSubmit,
@@ -20,8 +20,7 @@ export function RegisterPage() {
     } = useForm<RegisterForm>({ resolver: zodResolver(registerSchema) });
 
     async function onSubmit(values: RegisterForm) {
-        setFormError("");
-        try {
+        await run(async () => {
             const response = await register(values.email, values.password);
             if (response.ok) {
                 // Log in at once, so the next step (email check) needs no second form.
@@ -40,13 +39,9 @@ export function RegisterPage() {
                     setError(e.field, { message: e.message });
                 }
             } else {
-                setFormError(
-                    "Could not create the account. Check your details and try again.",
-                );
+                return "Could not create the account. Check your details and try again.";
             }
-        } catch {
-            setFormError("Cannot reach the server.");
-        }
+        });
     }
 
     return (

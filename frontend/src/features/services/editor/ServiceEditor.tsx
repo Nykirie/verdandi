@@ -1,14 +1,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useId, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { type ReactNode, useId } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { ServiceForm, serviceSchema } from "../../api/schemas";
-import { servicesQuery } from "../../api/services";
-import { categoriesQuery } from "../../api/categories";
-import { professionsQuery } from "../../api/professions";
-import { studioQuery } from "../../api/studios";
+import { ServiceForm, serviceSchema } from "../../../api/schemas";
+import { servicesQuery } from "../../../api/services";
+import { categoriesQuery } from "../../../api/categories";
+import { professionsQuery } from "../../../api/professions";
+import { studioQuery } from "../../../api/studios";
 import { serviceExample } from "./serviceExamples";
-import { FieldError } from "../../components/FieldError";
+import { FieldError } from "../../../components/FieldError";
+import { expectOk, useServerAction } from "../../../lib/useServerAction";
 
 const numberFields = [
     {
@@ -38,7 +39,7 @@ const labelClass = "mb-1.5 block text-sm font-semibold";
 const optionalClass = "font-normal opacity-70";
 // white until picked, then filled
 const chipClass = (chosen: boolean) =>
-    `btn h-10 rounded-full shadow-none btn-sm sm:h-7 ${chosen ? "btn-primary" : "border-base-300 bg-base-100 font-normal"}`;
+    `btn h-7 rounded-full text-xs shadow-none btn-sm sm:text-sm ${chosen ? "btn-primary" : "border-base-300 bg-base-100 font-normal"}`;
 // the unit inside the box replaces the browser's up and down arrows
 const numberClass =
     "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none";
@@ -64,8 +65,7 @@ export function ServiceEditor({
     children,
 }: Props) {
     const id = useId();
-    const [formError, setFormError] = useState("");
-    const queryClient = useQueryClient();
+    const { error: formError, run } = useServerAction([servicesQuery.queryKey]);
     const {
         register,
         handleSubmit,
@@ -88,20 +88,10 @@ export function ServiceEditor({
     );
 
     async function onSubmit(values: ServiceForm) {
-        setFormError("");
-        try {
-            const response = await save(values);
-            if (!response.ok) {
-                setFormError("Could not save the service. Try again.");
-                return;
-            }
-            await queryClient.invalidateQueries({
-                queryKey: servicesQuery.queryKey,
-            });
-            onClose();
-        } catch {
-            setFormError("Cannot reach the server.");
-        }
+        const saved = await run(() =>
+            expectOk(save(values), "Could not save the service. Try again."),
+        );
+        if (saved) onClose();
     }
 
     const describe = (name: keyof ServiceForm) => ({
