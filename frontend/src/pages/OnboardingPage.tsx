@@ -5,7 +5,6 @@ import {
     Ellipsis,
     Flower2,
     Hand,
-    Info,
     type LucideIcon,
     Scissors,
     Sparkles,
@@ -202,7 +201,7 @@ export function OnboardingPage() {
 
                     <fieldset>
                         <legend className="mb-2 text-sm font-semibold">
-                            How should clients find you?
+                            Name your page
                         </legend>
                         <div className="grid grid-cols-2 gap-3">
                             <label className="relative block">
@@ -217,10 +216,10 @@ export function OnboardingPage() {
                                 </span>
                                 <span className={cardClass}>
                                     <span className="font-semibold">
-                                        A studio name
+                                        Use my studio name
                                     </span>
                                     <span className="text-xs opacity-70">
-                                        e.g. Maria Nails
+                                        Your brand, as it is
                                     </span>
                                 </span>
                             </label>
@@ -236,10 +235,12 @@ export function OnboardingPage() {
                                 </span>
                                 <span className={cardClass}>
                                     <span className="font-semibold">
-                                        My own name
+                                        Use my name
                                     </span>
                                     <span className="text-xs opacity-70">
-                                        e.g. Maria Petrova
+                                        {profession?.code === OTHER_CODE
+                                            ? "Your own name"
+                                            : "We add your profession to the address"}
                                     </span>
                                 </span>
                             </label>
@@ -278,20 +279,6 @@ export function OnboardingPage() {
                             className="text-sm"
                         />
                         <div className="flex flex-col gap-1.5 rounded-xl bg-base-200 px-3 py-2">
-                            {baseSlug && suffix && (
-                                <p
-                                    className="flex items-center gap-1.5 text-xs text-primary"
-                                    role="note"
-                                >
-                                    <Info
-                                        size={13}
-                                        className="shrink-0"
-                                        aria-hidden
-                                    />
-                                    We add your profession to keep personal
-                                    addresses unique.
-                                </p>
-                            )}
                             <p className="text-sm break-all">
                                 <span className="opacity-60">Your page: </span>
                                 <span className="font-semibold">
