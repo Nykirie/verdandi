@@ -9,6 +9,8 @@ import {
     setCategoryVisibility,
 } from "../api/categories";
 import { servicesQuery } from "../api/services";
+import { useOpenForm } from "../lib/openForm";
+import { HiddenBadge } from "./HiddenBadge";
 import { CategoryForm } from "./CategoryForm";
 import { FieldError } from "./FieldError";
 
@@ -19,7 +21,8 @@ type Props = {
 
 /** The title of a category with its actions: move, rename and remove. */
 export function CategoryHeader({ category, handle }: Props) {
-    const [mode, setMode] = useState<"view" | "rename" | "remove">("view");
+    const [removing, setRemoving] = useState(false);
+    const form = useOpenForm(`rename:${category.id}`);
     const [error, setError] = useState("");
     const queryClient = useQueryClient();
 
@@ -61,20 +64,20 @@ export function CategoryHeader({ category, handle }: Props) {
         }
     }
 
-    if (mode === "rename") {
+    if (form.isOpen) {
         return (
             <div className="p-3">
                 <CategoryForm
                     initialName={category.name}
                     save={(name) => renameCategory(category.id, name)}
                     onSaved={refresh}
-                    onClose={() => setMode("view")}
+                    onClose={form.close}
                 />
             </div>
         );
     }
 
-    if (mode === "remove") {
+    if (removing) {
         return (
             <div className="flex flex-wrap items-center justify-end gap-2 rounded-t-xl bg-error/10 px-4 py-2">
                 <p className="mr-auto text-sm">
@@ -84,7 +87,7 @@ export function CategoryHeader({ category, handle }: Props) {
                 <button
                     type="button"
                     className="btn rounded-full btn-ghost btn-sm"
-                    onClick={() => setMode("view")}
+                    onClick={() => setRemoving(false)}
                 >
                     Cancel
                 </button>
@@ -104,18 +107,20 @@ export function CategoryHeader({ category, handle }: Props) {
         <>
             <div className="flex min-h-12 items-center gap-1 rounded-t-xl bg-base-200 px-4">
                 {handle}
-                <h2 className="text-base!">{category.name}</h2>
-                {!category.active && (
-                    <span className="badge badge-ghost badge-sm">Hidden</span>
-                )}
+                <h2
+                    className={`mr-1 text-base! ${category.active ? "" : "opacity-50"}`}
+                >
+                    {category.name}
+                </h2>
+                {!category.active && <HiddenBadge />}
                 <span className="mr-auto" />
                 {!handle && (
                     <CategoryMenu
                         name={category.name}
                         active={category.active}
                         onToggleVisibility={toggleVisibility}
-                        onRename={() => setMode("rename")}
-                        onRemove={() => setMode("remove")}
+                        onRename={form.open}
+                        onRemove={() => setRemoving(true)}
                     />
                 )}
             </div>

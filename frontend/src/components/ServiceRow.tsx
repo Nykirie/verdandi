@@ -8,7 +8,9 @@ import {
     updateService,
 } from "../api/services";
 import { priceLabel } from "../lib/serviceList";
+import { useOpenForm } from "../lib/openForm";
 import { FieldError } from "./FieldError";
+import { HiddenBadge } from "./HiddenBadge";
 import { ServiceEditor } from "./ServiceEditor";
 import { Sortable } from "./Sortable";
 
@@ -17,15 +19,23 @@ type Props = {
     categoryId: string | null;
     /** Rows are dragged while reordering and opened otherwise. */
     reordering: boolean;
+    /** Its category is hidden, so clients do not see the service either. */
+    categoryHidden: boolean;
 };
 
 /** One service of the list: shown, being edited or waiting to be removed. */
-export function ServiceRow({ service, categoryId, reordering }: Props) {
-    const [mode, setMode] = useState<"view" | "edit" | "remove">("view");
+export function ServiceRow({
+    service,
+    categoryId,
+    reordering,
+    categoryHidden,
+}: Props) {
+    const [removing, setRemoving] = useState(false);
+    const form = useOpenForm(`edit:${service.id}`);
     const [error, setError] = useState("");
     const queryClient = useQueryClient();
 
-    const editing = mode === "edit" && !reordering;
+    const editing = form.isOpen && !reordering;
 
     async function toggleVisibility() {
         setError("");
@@ -67,9 +77,11 @@ export function ServiceRow({ service, categoryId, reordering }: Props) {
             data={{ type: "service", categoryId }}
             label={`Move ${service.name}`}
             disabled={!reordering}
+            // a brown edge marks the open service
+            className={editing ? "border-l-4 border-primary" : ""}
         >
             {(grip) =>
-                mode === "remove" ? (
+                removing ? (
                     <div className="flex min-h-18 flex-wrap items-center justify-end gap-2 bg-error/10 px-4 py-3">
                         <p className="mr-auto">
                             Remove <strong>{service.name}</strong>?
@@ -77,7 +89,7 @@ export function ServiceRow({ service, categoryId, reordering }: Props) {
                         <button
                             type="button"
                             className="btn rounded-full btn-ghost btn-sm"
-                            onClick={() => setMode("view")}
+                            onClick={() => setRemoving(false)}
                         >
                             Cancel
                         </button>
@@ -97,20 +109,20 @@ export function ServiceRow({ service, categoryId, reordering }: Props) {
                     // the row stays in place; a second click on it closes the form
                     <>
                         <div
-                            className={`flex items-center gap-1 px-2 ${editing ? "bg-base-200" : ""}`}
+                            className={`flex items-center gap-1 ${reordering ? "pl-2" : "transition-colors hover:bg-base-200/50"} ${editing ? "border-b border-base-300" : ""}`}
                         >
                             {grip}
                             <button
                                 type="button"
-                                className="flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg px-2 py-3 text-left transition-colors enabled:hover:bg-base-200/50 disabled:cursor-default"
+                                className="flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3 px-4 py-3 text-left focus-visible:-outline-offset-2 disabled:cursor-default"
                                 disabled={reordering}
                                 aria-expanded={editing}
                                 onClick={() =>
-                                    setMode(editing ? "view" : "edit")
+                                    editing ? form.close() : form.open()
                                 }
                             >
                                 <span
-                                    className={`min-w-0 flex-1 ${service.active ? "" : "opacity-50"}`}
+                                    className={`min-w-0 flex-1 ${service.active && !categoryHidden ? "" : "opacity-50"}`}
                                 >
                                     <span className="block font-semibold">
                                         {service.name}
@@ -126,12 +138,10 @@ export function ServiceRow({ service, categoryId, reordering }: Props) {
                                             .join(" · ")}
                                     </span>
                                 </span>
-                                {!service.active && (
-                                    <span className="badge badge-ghost badge-sm">
-                                        Hidden
-                                    </span>
-                                )}
-                                <span className="shrink-0 font-bold tabular-nums">
+                                {!service.active && <HiddenBadge />}
+                                <span
+                                    className={`shrink-0 font-bold tabular-nums ${service.active && !categoryHidden ? "" : "opacity-50"}`}
+                                >
                                     {priceLabel(service.price)}
                                 </span>
                             </button>
@@ -144,8 +154,11 @@ export function ServiceRow({ service, categoryId, reordering }: Props) {
                                     save={(values) =>
                                         updateService(service.id, values)
                                     }
-                                    onClose={() => setMode("view")}
-                                    onRemove={() => setMode("remove")}
+                                    onClose={form.close}
+                                    onRemove={() => {
+                                        form.close();
+                                        setRemoving(true);
+                                    }}
                                 >
                                     <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm font-semibold">
                                         Show to clients

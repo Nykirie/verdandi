@@ -31,6 +31,7 @@ import {
     servicesQuery,
 } from "../api/services";
 import { type Group, groupServices } from "../lib/serviceList";
+import { useOpenForm } from "../lib/openForm";
 import { CategoryHeader } from "./CategoryHeader";
 import { ServiceEditor } from "./ServiceEditor";
 import { FieldError } from "./FieldError";
@@ -70,7 +71,7 @@ function ServiceList({ categoryId, empty, reordering, children }: ListProps) {
     return (
         <ul
             ref={setNodeRef}
-            className={`divide-y divide-base-300 overflow-hidden rounded-b-xl ${isOver ? "ring-2 ring-primary/40 ring-inset" : ""}`}
+            className={`divide-y divide-base-300 overflow-hidden ${categoryId ? "" : "first:rounded-t-xl"} ${categoryId && !reordering ? "" : "rounded-b-xl"} ${isOver ? "ring-2 ring-primary/40 ring-inset" : ""}`}
         >
             {empty && reordering ? (
                 <li className="px-4 py-4 text-center text-sm opacity-70">
@@ -85,39 +86,32 @@ function ServiceList({ categoryId, empty, reordering, children }: ListProps) {
 
 /** A new service that starts in the category it was added from. */
 function AddToCategory({ category }: { category: Category }) {
-    const [open, setOpen] = useState(false);
+    const form = useOpenForm(`add:${category.id}`);
+    const open = form.isOpen;
 
-    // the button stays, so a second click closes the form
-    return (
-        <>
-            <button
-                type="button"
-                className={`flex h-11 w-full cursor-pointer items-center gap-2 border-t border-base-300 px-4 text-sm text-primary hover:bg-base-200/50 ${open ? "bg-base-200" : "rounded-b-xl"}`}
-                aria-expanded={open}
-                onClick={() => setOpen(!open)}
-            >
-                <Plus
-                    size={16}
-                    strokeWidth={1.5}
-                    className={open ? "rotate-45" : ""}
+    if (open) {
+        return (
+            <div className="overflow-hidden rounded-b-xl border-t border-l-4 border-base-300 border-l-primary">
+                <ServiceEditor
+                    title={`New service in ${category.name}`}
+                    defaultValues={{ bufferMin: 0, categoryId: category.id }}
+                    save={createService}
+                    onClose={form.close}
                 />
-                {open ? "Close" : "Add service"}
-                <span className="sr-only">in {category.name}</span>
-            </button>
-            {open && (
-                <div className="overflow-hidden rounded-b-xl">
-                    <ServiceEditor
-                        title={`New service in ${category.name}`}
-                        defaultValues={{
-                            bufferMin: 0,
-                            categoryId: category.id,
-                        }}
-                        save={createService}
-                        onClose={() => setOpen(false)}
-                    />
-                </div>
-            )}
-        </>
+            </div>
+        );
+    }
+
+    return (
+        <button
+            type="button"
+            className="flex h-11 w-full cursor-pointer items-center gap-2 rounded-b-xl border-t border-base-300 px-4 text-sm text-primary hover:bg-base-200/50"
+            onClick={form.open}
+        >
+            <Plus size={16} strokeWidth={1.5} />
+            Add service
+            <span className="sr-only">in {category.name}</span>
+        </button>
     );
 }
 
@@ -229,6 +223,7 @@ export function ServiceBoard({ categories, services, reordering }: Props) {
                         service={service}
                         categoryId={category?.id ?? null}
                         reordering={reordering}
+                        categoryHidden={category?.active === false}
                     />
                 ))}
             </ServiceList>

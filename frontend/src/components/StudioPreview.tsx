@@ -44,7 +44,7 @@ export function StudioPreview({
     return (
         <aside
             aria-label="Your page"
-            className="mx-auto w-full max-w-72 shrink-0 lg:sticky lg:top-8 lg:mx-0 lg:w-64 xl:w-72"
+            className="sticky top-8 w-64 shrink-0 max-lg:hidden xl:w-72"
         >
             {/* the button sits on top of what it opens */}
             <button
@@ -59,15 +59,14 @@ export function StudioPreview({
             {open && (
                 <div className="mt-4">
                     {/* framed like a phone, which is where clients will open it */}
-                    <div className="overflow-hidden rounded-[2rem] border-4 border-primary bg-base-100 shadow-md">
-                        <p className="bg-primary px-5 py-6 text-center text-lg font-bold text-primary-content">
+                    <div className="overflow-hidden rounded-[2rem] border-4 border-base-300 bg-base-100 shadow-md">
+                        <p className="bg-primary px-5 py-4 text-center text-base leading-snug font-semibold text-balance text-primary-content">
                             {studio.name}
                         </p>
-                        {/* beside the services a long list scrolls inside the phone, without dragging the
-                    page along; on a narrow screen there is only the page scroll. Focusable so the
-                    keyboard can scroll it */}
+                        {/* a long list scrolls inside the phone, without dragging the page along.
+                        Focusable so the keyboard can scroll it */}
                         <div
-                            className="min-h-64 px-5 pt-2 pb-6 lg:max-h-[max(16rem,calc(100dvh-22rem))] lg:[scrollbar-width:thin] lg:overflow-y-auto lg:overscroll-contain"
+                            className="max-h-[max(16rem,calc(100dvh-22rem))] min-h-64 [scrollbar-width:thin] overflow-y-auto overscroll-contain px-5 pt-2 pb-6"
                             tabIndex={0}
                             role="region"
                             aria-label="Services on your page"
@@ -80,7 +79,7 @@ export function StudioPreview({
                                         className="mt-5"
                                     >
                                         {categories.length > 0 && (
-                                            <p className="border-b border-base-300 pb-1 text-xs font-semibold tracking-wide uppercase opacity-70">
+                                            <p className="border-b border-base-300 pb-1 text-xs font-semibold tracking-wide text-primary uppercase">
                                                 {category?.name ??
                                                     "More services"}
                                             </p>

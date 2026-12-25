@@ -32,10 +32,10 @@ const numberFields = [
 ] as const;
 
 const boxClass =
-    "input h-10 w-full border-base-300 focus-within:border-primary focus-within:outline-primary focus:border-primary focus:outline-primary sm:h-9";
-// labels are small capitals, so they never look like something typed
-const labelClass = "mb-1.5 block text-xs font-bold tracking-wide uppercase";
-const optionalClass = "font-normal normal-case opacity-70";
+    "input h-10 w-full border-base-300 bg-base-200/50 focus-within:border-primary focus-within:outline-primary focus:border-primary focus:outline-primary sm:h-9";
+// the form is white; what can be typed into is tinted
+const labelClass = "mb-1.5 block text-sm font-semibold";
+const optionalClass = "font-normal opacity-70";
 // white until picked, then filled
 const chipClass = (chosen: boolean) =>
     `btn h-10 rounded-full shadow-none btn-sm sm:h-7 ${chosen ? "btn-primary" : "border-base-300 bg-base-100 font-normal"}`;
@@ -119,7 +119,7 @@ export function ServiceEditor({
 
     return (
         <form
-            className="flex flex-col gap-5 bg-base-200 p-4"
+            className="flex flex-col gap-5 bg-base-100 p-4"
             onSubmit={handleSubmit(onSubmit)}
             noValidate
         >
@@ -187,7 +187,7 @@ export function ServiceEditor({
                     rows={2}
                     maxLength={500}
                     placeholder={example.description}
-                    className="textarea w-full border-base-300 bg-base-100 focus:border-primary focus:outline-primary"
+                    className="textarea w-full border-base-300 bg-base-200/50 focus:border-primary focus:outline-primary"
                     {...describe("description")}
                     {...register("description")}
                 />
