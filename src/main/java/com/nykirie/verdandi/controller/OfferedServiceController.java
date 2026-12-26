@@ -7,7 +7,7 @@ import com.nykirie.verdandi.dto.OfferedServiceResponse;
 import com.nykirie.verdandi.dto.ReorderServicesRequest;
 import com.nykirie.verdandi.dto.VisibilityRequest;
 import com.nykirie.verdandi.security.AppUserPrincipal;
-import com.nykirie.verdandi.service.CatalogService;
+import com.nykirie.verdandi.service.OfferedServiceService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -29,14 +29,14 @@ import java.util.UUID;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/services")
-public class CatalogController {
+public class OfferedServiceController {
 
-    private final CatalogService catalogService;
+    private final OfferedServiceService offeredServiceService;
 
     @Operation(summary = "List the services")
     @GetMapping
     public ResponseEntity<List<OfferedServiceResponse>> getAllServices(@AuthenticationPrincipal AppUserPrincipal principal) {
-        List<OfferedServiceResponse> responses = catalogService.getAllServices(principal.getId());
+        List<OfferedServiceResponse> responses = offeredServiceService.getAllServices(principal.getId());
         return ResponseEntity.ok(responses);
     }
 
@@ -44,7 +44,7 @@ public class CatalogController {
     @PostMapping
     public ResponseEntity<OfferedServiceResponse> addNewService(@AuthenticationPrincipal AppUserPrincipal principal,
                                                                 @Valid @RequestBody OfferServiceRequest request) {
-        OfferedServiceResponse response = catalogService.addNewService(principal.getId(), request);
+        OfferedServiceResponse response = offeredServiceService.addNewService(principal.getId(), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -52,7 +52,7 @@ public class CatalogController {
     @PutMapping("/order")
     public ResponseEntity<Void> reorderServices(@AuthenticationPrincipal AppUserPrincipal principal,
                                                 @Valid @RequestBody ReorderServicesRequest request) {
-        catalogService.reorderServices(principal.getId(), request);
+        offeredServiceService.reorderServices(principal.getId(), request);
         return ResponseEntity.noContent().build();
     }
 
@@ -61,7 +61,7 @@ public class CatalogController {
     public ResponseEntity<OfferedServiceResponse> updateService(@AuthenticationPrincipal AppUserPrincipal principal,
                                                                 @PathVariable UUID id,
                                                                 @Valid @RequestBody OfferServiceRequest request) {
-        return ResponseEntity.ok(catalogService.updateService(principal.getId(), id, request));
+        return ResponseEntity.ok(offeredServiceService.updateService(principal.getId(), id, request));
     }
 
     @Operation(summary = "Show or hide a service")
@@ -69,7 +69,7 @@ public class CatalogController {
     public ResponseEntity<Void> setServiceVisibility(@AuthenticationPrincipal AppUserPrincipal principal,
         @PathVariable UUID id,
         @Valid @RequestBody VisibilityRequest request) {
-        catalogService.setServiceVisibility(principal.getId(), id, request);
+        offeredServiceService.setServiceVisibility(principal.getId(), id, request);
         return ResponseEntity.noContent().build();
     }
 
@@ -77,7 +77,7 @@ public class CatalogController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> removeService(@AuthenticationPrincipal AppUserPrincipal principal,
                                               @PathVariable UUID id) {
-        catalogService.removeService(principal.getId(), id);
+        offeredServiceService.removeService(principal.getId(), id);
         return ResponseEntity.noContent().build();
     }
 }

@@ -7,7 +7,7 @@ import com.nykirie.verdandi.entity.Profession;
 import com.nykirie.verdandi.entity.ServiceCategory;
 import com.nykirie.verdandi.entity.Studio;
 import com.nykirie.verdandi.repository.AppUserRepository;
-import com.nykirie.verdandi.repository.CatalogRepository;
+import com.nykirie.verdandi.repository.OfferedServiceRepository;
 import com.nykirie.verdandi.repository.ProfessionRepository;
 import com.nykirie.verdandi.repository.ServiceCategoryRepository;
 import com.nykirie.verdandi.repository.StudioRepository;
@@ -51,7 +51,7 @@ class ServiceCategoryControllerIT extends AbstractPostgresTest {
     @Autowired
     private ProfessionRepository professionRepository;
     @Autowired
-    private CatalogRepository catalogRepository;
+    private OfferedServiceRepository offeredServiceRepository;
     @Autowired
     private ServiceCategoryRepository categoryRepository;
     @Autowired
@@ -72,7 +72,7 @@ class ServiceCategoryControllerIT extends AbstractPostgresTest {
 
     @AfterEach
     void cleanUp() {
-        catalogRepository.deleteAll();
+        offeredServiceRepository.deleteAll();
         categoryRepository.deleteAll();
         studioRepository.deleteAll();
         appUserRepository.deleteAll();
@@ -133,12 +133,12 @@ class ServiceCategoryControllerIT extends AbstractPostgresTest {
         UUID hands = categoryOf(ana, "Hands", 1);
         OfferedService service = new OfferedService(studioOf(ana), "Manicure", 60, 0, new BigDecimal("25.00"), 1);
         service.setCategoryId(hands);
-        UUID serviceId = catalogRepository.save(service).getId();
+        UUID serviceId = offeredServiceRepository.save(service).getId();
 
         mockMvc.perform(delete(URL + "/" + hands).session(ana.session()).with(csrf()))
             .andExpect(status().isNoContent());
 
-        assertThat(catalogRepository.findById(serviceId)).isPresent()
+        assertThat(offeredServiceRepository.findById(serviceId)).isPresent()
             .get().extracting(OfferedService::getCategoryId).isNull();
     }
 
@@ -159,7 +159,7 @@ class ServiceCategoryControllerIT extends AbstractPostgresTest {
         LoggedInUser ana = userWithStudio("ana@example.com", "ana-nails");
         UUID hands = categoryOf(ana, "Hands", 1);
 
-        send(ana, put(URL + "/" + hands + "/visibility"), "{\"active\":false}")
+        send(ana, put(URL + "/" + hands + "/visibility"), "{\"isActive\":false}")
             .andExpect(status().isNoContent());
 
         mockMvc.perform(get(URL).session(ana.session())).andExpect(jsonPath("$[0].active").value(false));

@@ -7,7 +7,7 @@ import com.nykirie.verdandi.entity.Profession;
 import com.nykirie.verdandi.entity.ServiceCategory;
 import com.nykirie.verdandi.entity.Studio;
 import com.nykirie.verdandi.repository.AppUserRepository;
-import com.nykirie.verdandi.repository.CatalogRepository;
+import com.nykirie.verdandi.repository.OfferedServiceRepository;
 import com.nykirie.verdandi.repository.ProfessionRepository;
 import com.nykirie.verdandi.repository.ServiceCategoryRepository;
 import com.nykirie.verdandi.repository.StudioRepository;
@@ -39,7 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
-class CatalogControllerIT extends AbstractPostgresTest {
+class OfferedServiceControllerIT extends AbstractPostgresTest {
 
     private static final String SERVICES_URL = "/api/v1/services";
 
@@ -52,7 +52,7 @@ class CatalogControllerIT extends AbstractPostgresTest {
     @Autowired
     private ProfessionRepository professionRepository;
     @Autowired
-    private CatalogRepository catalogRepository;
+    private OfferedServiceRepository offeredServiceRepository;
     @Autowired
     private PasswordEncoder passwordEncoder;
     @Autowired
@@ -73,7 +73,7 @@ class CatalogControllerIT extends AbstractPostgresTest {
 
     @AfterEach
     void cleanUp() {
-        catalogRepository.deleteAll();
+        offeredServiceRepository.deleteAll();
         categoryRepository.deleteAll();
         studioRepository.deleteAll();
         appUserRepository.deleteAll();
@@ -125,7 +125,7 @@ class CatalogControllerIT extends AbstractPostgresTest {
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
             .andExpect(jsonPath("$.fieldErrors[0].field").value("name"));
-        assertThat(catalogRepository.count()).isZero();
+        assertThat(offeredServiceRepository.count()).isZero();
     }
 
     @Test
@@ -167,7 +167,7 @@ class CatalogControllerIT extends AbstractPostgresTest {
         add(bobi, bodyInCategory(categoryOf(ana, "Hands")))
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.code").value("CATEGORY_NOT_FOUND"));
-        assertThat(catalogRepository.count()).isZero();
+        assertThat(offeredServiceRepository.count()).isZero();
     }
 
     @Test
@@ -179,7 +179,7 @@ class CatalogControllerIT extends AbstractPostgresTest {
         send(ana, "{\"services\":[{\"serviceId\":\"%s\",\"categoryId\":\"%s\"}]}".formatted(id, hands))
             .andExpect(status().isNoContent());
 
-        assertThat(catalogRepository.findById(id)).map(OfferedService::getCategoryId).contains(hands);
+        assertThat(offeredServiceRepository.findById(id)).map(OfferedService::getCategoryId).contains(hands);
     }
 
     @Test
@@ -191,7 +191,7 @@ class CatalogControllerIT extends AbstractPostgresTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.name").value("Gel manicure"));
 
-        assertThat(catalogRepository.findById(id)).map(OfferedService::getName).contains("Gel manicure");
+        assertThat(offeredServiceRepository.findById(id)).map(OfferedService::getName).contains("Gel manicure");
     }
 
     @Test
@@ -204,7 +204,7 @@ class CatalogControllerIT extends AbstractPostgresTest {
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.code").value("SERVICE_NOT_FOUND"));
 
-        assertThat(catalogRepository.findById(anasService)).map(OfferedService::getName).contains("Manicure");
+        assertThat(offeredServiceRepository.findById(anasService)).map(OfferedService::getName).contains("Manicure");
     }
 
     @Test
@@ -214,7 +214,7 @@ class CatalogControllerIT extends AbstractPostgresTest {
 
         remove(ana, id).andExpect(status().isNoContent());
 
-        assertThat(catalogRepository.findById(id)).isEmpty();
+        assertThat(offeredServiceRepository.findById(id)).isEmpty();
     }
 
     @Test
@@ -227,7 +227,7 @@ class CatalogControllerIT extends AbstractPostgresTest {
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.code").value("SERVICE_NOT_FOUND"));
 
-        assertThat(catalogRepository.findById(anasService)).isPresent();
+        assertThat(offeredServiceRepository.findById(anasService)).isPresent();
     }
 
     @Test
@@ -238,8 +238,8 @@ class CatalogControllerIT extends AbstractPostgresTest {
 
         reorder(ana, second, first).andExpect(status().isNoContent());
 
-        assertThat(catalogRepository.findById(second)).map(OfferedService::getSortOrder).contains(1);
-        assertThat(catalogRepository.findById(first)).map(OfferedService::getSortOrder).contains(2);
+        assertThat(offeredServiceRepository.findById(second)).map(OfferedService::getSortOrder).contains(1);
+        assertThat(offeredServiceRepository.findById(first)).map(OfferedService::getSortOrder).contains(2);
     }
 
     @Test
@@ -270,7 +270,7 @@ class CatalogControllerIT extends AbstractPostgresTest {
 
         hide(ana, id).andExpect(status().isNoContent());
 
-        assertThat(catalogRepository.findById(id)).map(OfferedService::isActive).contains(false);
+        assertThat(offeredServiceRepository.findById(id)).map(OfferedService::isActive).contains(false);
     }
 
     @Test
@@ -281,7 +281,7 @@ class CatalogControllerIT extends AbstractPostgresTest {
 
         hide(bobi, id).andExpect(status().isNotFound());
 
-        assertThat(catalogRepository.findById(id)).map(OfferedService::isActive).contains(true);
+        assertThat(offeredServiceRepository.findById(id)).map(OfferedService::isActive).contains(true);
     }
 
     @Test
@@ -295,7 +295,7 @@ class CatalogControllerIT extends AbstractPostgresTest {
 
     private ResultActions hide(LoggedInUser user, UUID id) throws Exception {
         return mockMvc.perform(put(SERVICES_URL + "/" + id + "/visibility").session(user.session()).with(csrf())
-            .contentType(MediaType.APPLICATION_JSON).content("{\"active\":false}"));
+            .contentType(MediaType.APPLICATION_JSON).content("{\"isActive\":false}"));
     }
 
     private ResultActions reorder(LoggedInUser user, UUID... ids) throws Exception {
@@ -330,7 +330,7 @@ class CatalogControllerIT extends AbstractPostgresTest {
 
     private UUID serviceOf(LoggedInUser user) {
         UUID studioId = studioRepository.findByOwnerId(user.id()).orElseThrow().getId();
-        return catalogRepository
+        return offeredServiceRepository
             .save(new OfferedService(studioId, "Manicure", 60, 0, new BigDecimal("25.00"), 1))
             .getId();
     }

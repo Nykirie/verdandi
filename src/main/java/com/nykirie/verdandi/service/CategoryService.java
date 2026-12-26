@@ -47,7 +47,7 @@ public class CategoryService {
     @Transactional
     public ServiceCategoryResponse renameCategory(UUID ownerId, UUID categoryId, ServiceCategoryRequest request) {
         UUID studioId = getStudioIdByOwnerId(ownerId);
-        ServiceCategory category = find(studioId, categoryId);
+        ServiceCategory category = findServiceCategory(studioId, categoryId);
         String name = request.name().strip();
         boolean taken = repository.findByStudioIdAndNameIgnoreCase(studioId, name)
             .filter(other -> !other.equals(category))
@@ -61,13 +61,13 @@ public class CategoryService {
 
     @Transactional
     public void setCategoryVisibility(UUID ownerId, UUID categoryId, VisibilityRequest request) {
-        find(getStudioIdByOwnerId(ownerId), categoryId).setActive(request.active());
+        findServiceCategory(getStudioIdByOwnerId(ownerId), categoryId).setActive(request.isActive());
     }
 
     /** The services of the category stay, without a category. */
     @Transactional
     public void removeCategory(UUID ownerId, UUID categoryId) {
-        repository.delete(find(getStudioIdByOwnerId(ownerId), categoryId));
+        repository.delete(findServiceCategory(getStudioIdByOwnerId(ownerId), categoryId));
     }
 
     @Transactional
@@ -88,7 +88,7 @@ public class CategoryService {
         }
     }
 
-    private ServiceCategory find(UUID studioId, UUID categoryId) {
+    private ServiceCategory findServiceCategory(UUID studioId, UUID categoryId) {
         return repository.findByIdAndStudioId(categoryId, studioId).orElseThrow(CategoryNotFoundException::new);
     }
 
