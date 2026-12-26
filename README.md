@@ -2,7 +2,7 @@
 
 **A Spring Boot web application by [Nykirie](https://github.com/Nykirie)**
 
-*Private repository: proprietary and confidential.*
+*Public repository, proprietary code: all rights reserved.*
 
 [![Build](https://github.com/Nykirie/verdandi/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/Nykirie/verdandi/actions/workflows/build-and-test.yml)
 ![Java](https://img.shields.io/badge/Java-25-orange)
@@ -30,10 +30,20 @@
 
 ## Overview
 
-Verdandi is a server-side Java web application built on Spring Boot and backed
-by PostgreSQL. The schema is versioned with Flyway, every change is verified by
-integration tests against a real PostgreSQL instance (Testcontainers), and each
-pull request is built in GitHub Actions before it reaches `main`.
+Verdandi is an appointment-booking app for solo specialists who work by
+appointment: nail technicians, hairdressers, cosmetologists, massage therapists
+and fitness trainers. The backend is Spring Boot with PostgreSQL, the dashboard
+is a React app, and both ship as one jar.
+
+### What works today
+
+- Registration and sign-in with a session cookie and CSRF protection.
+- Onboarding: choose a profession, name the studio page, then keep, edit or add
+  to the suggested services. They start in a category named after the profession.
+- Services and categories: add, edit, delete, hide and reorder.
+- API documentation with Swagger UI (`dev` profile only).
+
+Online booking and the public studio page are not built yet.
 
 > In Norse myth, Verðandi is the Norn of the present. She keeps watch at the
 > well beneath Yggdrasil, guarded by Mímir, which is why the database service
@@ -65,8 +75,8 @@ pull request is built in GitHub Actions before it reaches `main`.
 ## Quick start
 
 ```bash
-# 1. Clone the repository (requires access granted by Nykirie)
-git clone git@github.com:Nykirie/verdandi.git
+# 1. Clone the repository
+git clone https://github.com/Nykirie/verdandi.git
 cd verdandi
 
 # 2. Create your local environment file and fill in the values
@@ -76,11 +86,26 @@ cp .env.example .env
 docker compose up -d
 
 # 4. Run the application
-./mvnw spring-boot:run
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
 The application is now available at <http://localhost:8080>.
 Check its health at <http://localhost:8080/actuator/health>.
+With the `dev` profile, the API documentation is at
+<http://localhost:8080/swagger-ui.html>.
+
+### Frontend development
+
+For instant reload, keep the application running and start Vite next to it (it
+needs a local Node.js installation):
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open <http://localhost:5173/app/>. Calls to `/api` are forwarded to port 8080.
 
 ## Configuration
 
@@ -151,6 +176,14 @@ Integration tests extend `AbstractPostgresTest`. It connects them through
 in memory. Docker must be running, but no local database or `.env` file is
 required.
 
+The frontend has its own checks, run from `frontend/`:
+
+```bash
+npm test
+npm run lint
+npm run format:check
+```
+
 Surefire loads Mockito as a Java agent at JVM startup (see `pom.xml`), so the
 tests run without self-attach warnings on recent JDKs.
 
@@ -170,9 +203,10 @@ The [Build workflow](.github/workflows/build-and-test.yml) runs on every pull re
 `main` and every push to `main`:
 
 1. Check out the code and set up JDK 25 (Temurin).
-2. Compile, run the unit tests, then run the integration tests with the
-   coverage report.
-3. Run the SonarQube Cloud analysis (skipped when no token is set).
+2. Compile the backend and build the frontend.
+3. Check the frontend formatting, lint it and run its tests.
+4. Run the unit tests, then the integration tests with the coverage report.
+5. Run the SonarQube Cloud analysis (skipped when no token is set).
 
 A pull request should only be merged once the build is green.
 
@@ -232,7 +266,6 @@ verdandi/
 
 Copyright © 2026 Nykirie. All rights reserved.
 
-This is a private, proprietary repository. Access is granted only by Nykirie.
-No part of this code may be copied, modified, distributed or used without
-Nykirie's written permission. Having access to the repository does not grant
-any of these rights.
+The source is public so that it can be read; it is not open source. No part of
+this code may be copied, modified, distributed or used without Nykirie's written
+permission. Seeing the code does not grant any of these rights.
