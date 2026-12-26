@@ -6,12 +6,16 @@ import { SampleServicesForm, sampleServicesSchema } from "../../api/schemas";
 import {
     createService,
     getServiceTemplates,
-    ServiceTemplate,
     servicesQuery,
+    ServiceTemplate,
 } from "../../api/services";
 import { FieldError } from "../../components/FieldError";
 import { Loading } from "../../components/PageStatus";
 import { useServerAction } from "../../lib/useServerAction";
+import { categoriesQuery } from "../../api/categories";
+import { professionsQuery } from "../../api/professions";
+import { studioQuery } from "../../api/studios";
+import { generalCategoryId, generalCategoryName } from "./generalCategory";
 
 const boxClass = "input h-10 w-full border-base-300";
 // the unit inside the box replaces the browser's up and down arrows
@@ -30,8 +34,16 @@ export function SampleServicesPage() {
         queryFn: getServiceTemplates,
     });
     const services = useQuery(servicesQuery);
+    const studio = useQuery(studioQuery);
+    const professions = useQuery(professionsQuery);
 
-    if (templates.isPending || services.isPending) return <Loading />;
+    if (
+        templates.isPending ||
+        services.isPending ||
+        studio.isPending ||
+        professions.isPending
+    )
+        return <Loading />;
     // the step is optional, so a failure here must not keep anyone out of the dashboard
     if (templates.isError || services.isError)
         return <Navigate to="/" replace />;
@@ -40,6 +52,11 @@ export function SampleServicesPage() {
         <TemplatePicker
             templates={templates.data}
             hasServices={services.data.length > 0}
+            categoryName={generalCategoryName(
+                professions.data?.find(
+                    (p) => p.professionId === studio.data?.professionId,
+                )?.code,
+            )}
         />
     );
 }
@@ -47,9 +64,11 @@ export function SampleServicesPage() {
 function TemplatePicker({
     templates,
     hasServices,
+    categoryName,
 }: {
     templates: ServiceTemplate[];
     hasServices: boolean;
+    categoryName: string;
 }) {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
@@ -82,18 +101,20 @@ function TemplatePicker({
 
     async function onSubmit(values: SampleServicesForm) {
         await run(async () => {
+            const categoryId = await generalCategoryId(categoryName);
+            if (!categoryId) return "Could not add your services. Try again.";
             // one by one, so the services keep the order they are shown in
             for (const [index, row] of values.services.entries()) {
                 if (!row.selected) continue;
-                const response = await createService(row);
+                const response = await createService({ ...row, categoryId });
                 if (!response.ok)
                     return "Some services were not saved. Try again.";
                 // a retry must not save this one twice
                 setValue(`services.${index}.selected`, false);
             }
-            await queryClient.invalidateQueries({
-                queryKey: servicesQuery.queryKey,
-            });
+            for (const { queryKey } of [servicesQuery, categoriesQuery]) {
+                await queryClient.invalidateQueries({ queryKey });
+            }
             navigate("/", { replace: true });
         });
     }
@@ -109,7 +130,8 @@ function TemplatePicker({
                 <h1 className="mt-1 text-center">Your services</h1>
                 <p className="mt-2 text-center text-sm opacity-70">
                     Keep what you offer and adjust time and price. You can
-                    change everything later.
+                    change everything and add more later. They start in the “
+                    {categoryName}” category.
                 </p>
 
                 <form

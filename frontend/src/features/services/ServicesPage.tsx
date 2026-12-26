@@ -91,6 +91,15 @@ export function ServicesPage() {
                         <div className="mt-4 overflow-hidden rounded-xl border border-base-300">
                             <ServiceEditor
                                 title="New service"
+                                // with one category, a new service starts in it
+                                defaultValues={
+                                    categories.data.length === 1
+                                        ? {
+                                              bufferMin: 0,
+                                              categoryId: categories.data[0].id,
+                                          }
+                                        : undefined
+                                }
                                 save={createService}
                                 onClose={() => closeKey("service")}
                             />
