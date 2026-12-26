@@ -4,3 +4,11 @@ spring:
 logging:
   level:
     com.nykirie.verdandi: debug
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    csrf:
+      enabled: true
+  show-login-endpoint: true

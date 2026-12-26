@@ -26,10 +26,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import(JpaAuditingTestConfig.class)
-class CatalogRepositoryIT extends AbstractPostgresTest {
+class OfferedServiceRepositoryIT extends AbstractPostgresTest {
 
     @Autowired
-    private CatalogRepository catalogRepository;
+    private OfferedServiceRepository offeredServiceRepository;
 
     @Autowired
     private StudioRepository studioRepository;
@@ -54,10 +54,10 @@ class CatalogRepositoryIT extends AbstractPostgresTest {
 
     @Test
     void save_thenReload_keepsAllFields() {
-        UUID id = catalogRepository.saveAndFlush(service(studioId, "25.50", 1)).getId();
+        UUID id = offeredServiceRepository.saveAndFlush(service(studioId, "25.50", 1)).getId();
         entityManager.clear();
 
-        OfferedService saved = catalogRepository.findById(id).orElseThrow();
+        OfferedService saved = offeredServiceRepository.findById(id).orElseThrow();
 
         assertThat(saved.getStudioId()).isEqualTo(studioId);
         assertThat(saved.getName()).isEqualTo("Haircut");
@@ -71,29 +71,29 @@ class CatalogRepositoryIT extends AbstractPostgresTest {
 
     @Test
     void findMaxSortOrder_whenStudioHasNoServices_returnsZero() {
-        catalogRepository.saveAndFlush(service(otherStudioId, "20.00", 5));
+        offeredServiceRepository.saveAndFlush(service(otherStudioId, "20.00", 5));
 
-        assertThat(catalogRepository.findMaxSortOrder(studioId)).isZero();
+        assertThat(offeredServiceRepository.findMaxSortOrder(studioId)).isZero();
     }
 
     @Test
     void findMaxSortOrder_returnsHighestOrderOfThatStudioOnly() {
-        catalogRepository.save(service(studioId, "20.00", 1));
-        catalogRepository.save(service(studioId, "20.00", 3));
-        catalogRepository.saveAndFlush(service(otherStudioId, "20.00", 9));
+        offeredServiceRepository.save(service(studioId, "20.00", 1));
+        offeredServiceRepository.save(service(studioId, "20.00", 3));
+        offeredServiceRepository.saveAndFlush(service(otherStudioId, "20.00", 9));
 
-        assertThat(catalogRepository.findMaxSortOrder(studioId)).isEqualTo(3);
+        assertThat(offeredServiceRepository.findMaxSortOrder(studioId)).isEqualTo(3);
     }
 
     @Test
     void save_whenPriceIsNegative_isRejected() {
-        assertThatThrownBy(() -> catalogRepository.saveAndFlush(service(studioId, "-0.01", 1)))
+        assertThatThrownBy(() -> offeredServiceRepository.saveAndFlush(service(studioId, "-0.01", 1)))
             .isInstanceOf(ConstraintViolationException.class);
     }
 
     @Test
     void save_whenStudioDoesNotExist_throwsDataIntegrityViolation() {
-        assertThatThrownBy(() -> catalogRepository.saveAndFlush(service(UUID.randomUUID(), "20.00", 1)))
+        assertThatThrownBy(() -> offeredServiceRepository.saveAndFlush(service(UUID.randomUUID(), "20.00", 1)))
             .isInstanceOf(DataIntegrityViolationException.class);
     }
 

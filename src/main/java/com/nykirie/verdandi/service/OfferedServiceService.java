@@ -10,7 +10,7 @@ import com.nykirie.verdandi.entity.ServiceCategory;
 import com.nykirie.verdandi.exception.CategoryNotFoundException;
 import com.nykirie.verdandi.exception.OfferedServiceNotFoundException;
 import com.nykirie.verdandi.exception.ServiceListChangedException;
-import com.nykirie.verdandi.repository.CatalogRepository;
+import com.nykirie.verdandi.repository.OfferedServiceRepository;
 import com.nykirie.verdandi.repository.ServiceCategoryRepository;
 import com.nykirie.verdandi.repository.ServiceTemplateRepository;
 import lombok.RequiredArgsConstructor;
@@ -26,9 +26,9 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-public class CatalogService {
+public class OfferedServiceService {
     private final StudioService studioService;
-    private final CatalogRepository repository;
+    private final OfferedServiceRepository repository;
     private final ServiceTemplateRepository templateRepository;
     private final ServiceCategoryRepository categoryRepository;
 
@@ -52,7 +52,7 @@ public class CatalogService {
         UUID studioId = getStudioIdByOwnerId(ownerId);
         OfferedService service = new OfferedService(studioId, request.name().strip(), request.durationMin(),
             request.bufferMin(), request.price(), repository.findMaxSortOrder(studioId) + 1);
-        service.setCategoryId(ownCategory(studioId, request.categoryId()));
+        service.setCategoryId(getCategoryId(studioId, request.categoryId()));
         service.setDescription(blankToNull(request.description()));
         return OfferedServiceResponse.from(repository.save(service));
     }
@@ -62,7 +62,7 @@ public class CatalogService {
         OfferedService service = repository.findByIdAndStudioId(serviceId, getStudioIdByOwnerId(ownerId))
             .orElseThrow(OfferedServiceNotFoundException::new);
         service.setName(request.name().strip());
-        service.setCategoryId(ownCategory(service.getStudioId(), request.categoryId()));
+        service.setCategoryId(getCategoryId(service.getStudioId(), request.categoryId()));
         service.setDescription(blankToNull(request.description()));
         service.setDurationMin(request.durationMin());
         service.setBufferMin(request.bufferMin());
@@ -74,7 +74,7 @@ public class CatalogService {
     public void setServiceVisibility(UUID ownerId, UUID serviceId, VisibilityRequest request) {
         repository.findByIdAndStudioId(serviceId, getStudioIdByOwnerId(ownerId))
             .orElseThrow(OfferedServiceNotFoundException::new)
-            .setActive(request.active());
+            .setActive(request.isActive());
     }
 
     @Transactional
@@ -112,7 +112,7 @@ public class CatalogService {
     }
 
     /** Returns the id if the category is this studio's; {@code null} stays {@code null}. */
-    private UUID ownCategory(UUID studioId, UUID categoryId) {
+    private UUID getCategoryId(UUID studioId, UUID categoryId) {
         if (categoryId != null && categoryRepository.findByIdAndStudioId(categoryId, studioId).isEmpty()) {
             throw new CategoryNotFoundException();
         }

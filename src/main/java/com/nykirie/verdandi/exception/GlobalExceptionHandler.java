@@ -16,6 +16,7 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.List;
@@ -40,9 +41,9 @@ public class GlobalExceptionHandler {
         return validationFailed(fieldErrors, request);
     }
 
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ApiError> handleUnreadableBody(HttpServletRequest request) {
-        log.warn("Unreadable request body at {}", request.getRequestURI());
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<ApiError> handleUnreadableRequest(HttpServletRequest request) {
+        log.warn("Unreadable request at {}", request.getRequestURI());
         return build(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "The request is malformed or incomplete.", request);
     }
 

@@ -7,6 +7,11 @@ import { previewSlug } from "./previewSlug";
 
 const OTHER_CODE = "OTHER";
 
+// on a phone one title wraps and the other does not; both get two lines, so the texts line up
+const titleClass = "flex min-h-10 items-center font-semibold sm:min-h-0";
+// room for two lines, so a shorter text does not resize the cards
+const hintClass = "flex min-h-8 items-center text-xs opacity-70";
+
 type Props = {
     isPersonal: boolean;
     profession?: Profession;
@@ -50,10 +55,10 @@ export function PageNameFields({
                             <Check size={10} aria-hidden />
                         </span>
                         <span className={cardClass}>
-                            <span className="font-semibold">
+                            <span className={titleClass}>
                                 Use my studio name
                             </span>
-                            <span className="text-xs opacity-70">
+                            <span className={hintClass}>
                                 Your brand, as it is
                             </span>
                         </span>
@@ -69,11 +74,11 @@ export function PageNameFields({
                             <Check size={10} aria-hidden />
                         </span>
                         <span className={cardClass}>
-                            <span className="font-semibold">Use my name</span>
-                            <span className="text-xs opacity-70">
+                            <span className={titleClass}>Use my name</span>
+                            <span className={hintClass}>
                                 {profession?.code === OTHER_CODE
                                     ? "Your own name"
-                                    : "We add your profession to the address"}
+                                    : "We add your profession"}
                             </span>
                         </span>
                     </label>
