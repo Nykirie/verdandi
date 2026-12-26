@@ -37,7 +37,7 @@ export function setServiceVisibility(
 ): Promise<Response> {
     return put(
         `/api/v1/services/${id}/visibility`,
-        JSON.stringify({ active }),
+        JSON.stringify({ isActive: active }),
         "application/json",
     );
 }

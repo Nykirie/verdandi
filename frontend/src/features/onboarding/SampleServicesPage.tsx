@@ -91,7 +91,10 @@ function TemplatePicker({
             })),
         },
     });
-    const { fields } = useFieldArray({ control, name: "services" });
+    const { fields, append, remove } = useFieldArray({
+        control,
+        name: "services",
+    });
     const rows = useWatch({ control, name: "services" });
     const count = rows.filter((row) => row.selected).length;
 
@@ -150,8 +153,25 @@ function TemplatePicker({
                                     className="checkbox checkbox-sm checkbox-primary"
                                     {...register(`services.${index}.selected`)}
                                 />
-                                {templates[index].name}
+                                {index < templates.length ? (
+                                    templates[index].name
+                                ) : (
+                                    <input
+                                        type="text"
+                                        aria-label="Service name"
+                                        placeholder="Service name"
+                                        className="input h-10 flex-1 border-base-300"
+                                        {...register(`services.${index}.name`)}
+                                    />
+                                )}
                             </label>
+                            {/* only an own service has a name to get wrong */}
+                            <FieldError
+                                message={
+                                    errors.services?.[index]?.name?.message
+                                }
+                                className="mt-1 text-sm"
+                            />
                             <div className="mt-3 grid grid-cols-2 gap-3">
                                 {numberFields.map(({ name, label, unit }) => (
                                     <label key={name} className="block text-sm">
@@ -163,6 +183,11 @@ function TemplatePicker({
                                                 type="number"
                                                 inputMode="decimal"
                                                 className={numberClass}
+                                                placeholder={
+                                                    name === "price"
+                                                        ? "0"
+                                                        : undefined
+                                                }
                                                 aria-invalid={
                                                     !!errors.services?.[
                                                         index
@@ -170,7 +195,11 @@ function TemplatePicker({
                                                 }
                                                 {...register(
                                                     `services.${index}.${name}`,
-                                                    { valueAsNumber: true },
+                                                    name === "price"
+                                                        ? { setValueAs: Number }
+                                                        : {
+                                                              valueAsNumber: true,
+                                                          },
                                                 )}
                                             />
                                             <span className="opacity-60">
@@ -187,9 +216,31 @@ function TemplatePicker({
                                     </label>
                                 ))}
                             </div>
+                            {index >= templates.length && (
+                                <button
+                                    type="button"
+                                    className="btn mt-2 rounded-full btn-ghost text-error btn-sm"
+                                    onClick={() => remove(index)}
+                                >
+                                    Remove
+                                </button>
+                            )}
                         </fieldset>
                     ))}
-
+                    <button
+                        type="button"
+                        className="btn rounded-full btn-ghost text-primary"
+                        onClick={() =>
+                            append({
+                                name: "",
+                                durationMin: 60,
+                                bufferMin: 0,
+                                selected: true,
+                            } as SampleServicesForm["services"][number])
+                        }
+                    >
+                        + Add more
+                    </button>
                     <FieldError message={formError} className="text-sm" />
 
                     <button
