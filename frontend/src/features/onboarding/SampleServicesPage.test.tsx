@@ -28,7 +28,7 @@ async function addSamples(existing: Parameters<typeof fakeApi>[0]) {
     await user.click(
         await screen.findByRole("button", { name: "Add 1 service" }),
     );
-    await screen.findByText("Went to /");
+    await screen.findByText("Went to /onboarding/contacts");
     return sent;
 }
 

@@ -25,7 +25,7 @@ export function DashboardPage() {
             <h1>{greeting}</h1>
             {studio && (
                 <>
-                    {studio.name}
+                    {studio.studioName}
                     <p className="text-sm opacity-70">
                         {window.location.origin}/{studio.slug}
                     </p>

@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Size;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.util.UUID;
@@ -33,6 +34,25 @@ public class Studio extends AuditableEntity {
 
     @Column(nullable = false)
     private UUID professionId;
+
+    @Setter
+    @Size(min = 1, max = 100)
+    private String specialistName;
+
+    @Setter
+    @Size(min = 1, max = 20)
+    private String phone;
+
+    @Setter
+    @Size(min = 1, max = 30)
+    private String instagram;
+
+    @Setter
+    @Size(min = 1, max = 200)
+    private String address;
+
+    @Setter
+    private boolean comesToClient;
 
     public Studio(UUID ownerId, UUID professionId, String slug, String name) {
         this.slug = slug;

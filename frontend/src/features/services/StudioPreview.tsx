@@ -61,7 +61,7 @@ export function StudioPreview({
                     {/* framed like a phone, which is where clients will open it */}
                     <div className="overflow-hidden rounded-[2rem] border-4 border-base-300 bg-base-100 shadow-md">
                         <p className="bg-primary px-5 py-4 text-center text-base leading-snug font-semibold text-balance text-primary-content">
-                            {studio.name}
+                            {studio.studioName}
                         </p>
                         {/* a long list scrolls inside the phone, without dragging the page along.
                         Focusable so the keyboard can scroll it */}

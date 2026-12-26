@@ -46,7 +46,7 @@ class CategoryServiceTest {
     @BeforeEach
     void setUp() {
         when(studioService.getStudioForOwner(OWNER_ID))
-            .thenReturn(new StudioResponse(STUDIO_ID, OWNER_ID, UUID.randomUUID(), "maria", "Maria"));
+            .thenReturn(new StudioResponse(STUDIO_ID, OWNER_ID, UUID.randomUUID(), "maria", "Maria", null, null, null, null, false));
     }
 
     @Test

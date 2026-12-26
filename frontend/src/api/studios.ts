@@ -6,7 +6,7 @@ export type Studio = {
     ownerId: string;
     professionId: string;
     slug: string;
-    name: string;
+    studioName: string;
 };
 
 /** Resolves to null when the user has not created a studio yet. */

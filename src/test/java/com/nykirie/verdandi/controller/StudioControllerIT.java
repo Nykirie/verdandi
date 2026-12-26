@@ -24,6 +24,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -31,6 +32,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class StudioControllerIT extends AbstractPostgresTest {
 
     private static final String STUDIOS_URL = "/api/v1/studios";
+    private static final String CONTACTS_URL = STUDIOS_URL + "/contacts";
+    private static final String CONTACTS = """
+        {"specialistName":"Мария Петрова","phone":"0888 123 456","address":"ул. Шипка 1, София",
+         "comesToClient":true,"instagram":"maria.nails"}
+        """;
 
     @Autowired
     private WebApplicationContext context;
@@ -89,7 +95,7 @@ class StudioControllerIT extends AbstractPostgresTest {
 
         createStudio(ana, "Мария Ногти", profession.getId())
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.name").value("Мария Ногти"))
+            .andExpect(jsonPath("$.studioName").value("Мария Ногти"))
             .andExpect(jsonPath("$.slug").value("maria-nogti"))
             .andExpect(jsonPath("$.professionId").value(profession.getId().toString()))
             .andExpect(jsonPath("$.ownerId").value(ana.id().toString()));
@@ -169,7 +175,7 @@ class StudioControllerIT extends AbstractPostgresTest {
 
         createPersonalStudio(ana, "Мария Иванова", nails.getId())
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.name").value("Мария Иванова"))
+            .andExpect(jsonPath("$.studioName").value("Мария Иванова"))
             .andExpect(jsonPath("$.slug").value("maria-ivanova-nails"));
     }
 
@@ -210,6 +216,106 @@ class StudioControllerIT extends AbstractPostgresTest {
             .andExpect(jsonPath("$.slug").value("maria-nogti"));
         mockMvc.perform(get(STUDIOS_URL).session(bobi.session()))
             .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void createStudio_whenNameIsPersonal_usesItAsTheSpecialistName() throws Exception {
+        LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
+
+        createPersonalStudio(ana, "Мария Иванова", profession.getId())
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.specialistName").value("Мария Иванова"));
+    }
+
+    @Test
+    void createStudio_whenNameIsOfAStudio_leavesTheSpecialistNameEmpty() throws Exception {
+        LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
+
+        createStudio(ana, "Мария Ногти", profession.getId())
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.specialistName").isEmpty());
+    }
+
+    @Test
+    void updateContacts_savesThemWithInternationalPhoneNumbers() throws Exception {
+        LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
+        createStudio(ana, "Мария Ногти", profession.getId()).andExpect(status().isCreated());
+
+        updateContacts(ana, CONTACTS).andExpect(status().isOk());
+
+        mockMvc.perform(get(STUDIOS_URL).session(ana.session()))
+            .andExpect(jsonPath("$.specialistName").value("Мария Петрова"))
+            .andExpect(jsonPath("$.phone").value("+359888123456"))
+            .andExpect(jsonPath("$.address").value("ул. Шипка 1, София"))
+            .andExpect(jsonPath("$.comesToClient").value(true))
+            .andExpect(jsonPath("$.instagram").value("maria.nails"));
+    }
+
+    @Test
+    void updateContacts_whenAFieldIsBlank_clearsIt() throws Exception {
+        LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
+        createStudio(ana, "Мария Ногти", profession.getId()).andExpect(status().isCreated());
+        updateContacts(ana, CONTACTS).andExpect(status().isOk());
+
+        updateContacts(ana, "{\"phone\":\"  \",\"instagram\":\"\",\"comesToClient\":false}")
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.phone").isEmpty())
+            .andExpect(jsonPath("$.instagram").isEmpty())
+            .andExpect(jsonPath("$.address").isEmpty())
+            .andExpect(jsonPath("$.comesToClient").value(false));
+    }
+
+    @Test
+    void updateContacts_whenThePhoneIsInvalid_returns400WithAFieldError() throws Exception {
+        LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
+        createStudio(ana, "Мария Ногти", profession.getId()).andExpect(status().isCreated());
+
+        updateContacts(ana, "{\"phone\":\"123\",\"comesToClient\":false}")
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.fieldErrors[0].field").value("phone"));
+    }
+
+    @Test
+    void updateContacts_whenOwnerHasNoStudio_returns404() throws Exception {
+        LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
+
+        updateContacts(ana, CONTACTS)
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.code").value("STUDIO_NOT_FOUND"));
+    }
+
+    @Test
+    void updateContacts_changesOnlyTheStudioOfTheLoggedInUser() throws Exception {
+        LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
+        LoggedInUser bobi = loginHelper.logInAsSpecialist("bobi@example.com");
+        createStudio(ana, "Мария Ногти", profession.getId()).andExpect(status().isCreated());
+        createStudio(bobi, "Боби Коса", profession.getId()).andExpect(status().isCreated());
+
+        updateContacts(ana, CONTACTS).andExpect(status().isOk());
+
+        mockMvc.perform(get(STUDIOS_URL).session(bobi.session()))
+            .andExpect(jsonPath("$.phone").isEmpty());
+    }
+
+    @Test
+    void updateContacts_whenNotLoggedIn_returns401() throws Exception {
+        mockMvc.perform(put(CONTACTS_URL).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(CONTACTS))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void updateContacts_whenCsrfTokenIsMissing_returns403() throws Exception {
+        LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
+
+        mockMvc.perform(put(CONTACTS_URL).session(ana.session())
+                .contentType(MediaType.APPLICATION_JSON).content(CONTACTS))
+            .andExpect(status().isForbidden());
+    }
+
+    private ResultActions updateContacts(LoggedInUser user, String body) throws Exception {
+        return mockMvc.perform(put(CONTACTS_URL).session(user.session()).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private ResultActions createPersonalStudio(LoggedInUser user, String name, UUID professionId) throws Exception {
