@@ -100,7 +100,7 @@ export function OnboardingPage() {
 
             <div className="mt-6 rounded-3xl border border-base-200 bg-base-100 p-6 shadow-sm sm:p-8">
                 <p className="text-center text-xs font-semibold tracking-wide uppercase opacity-60">
-                    Step 1 of 2
+                    Step 1 of 3
                 </p>
                 <h1 className="mt-1 text-center text-3xl">
                     Set up your studio
