@@ -3,7 +3,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { Navigate, useNavigate } from "react-router";
 import { SampleServicesForm, sampleServicesSchema } from "../../api/schemas";
-import { createService, getServiceTemplates, servicesQuery, ServiceTemplate } from "../../api/services";
+import {
+    createService,
+    getServiceTemplates,
+    servicesQuery,
+    ServiceTemplate,
+} from "../../api/services";
 import { FieldError } from "../../components/FieldError";
 import { Loading } from "../../components/PageStatus";
 import { useServerAction } from "../../lib/useServerAction";
