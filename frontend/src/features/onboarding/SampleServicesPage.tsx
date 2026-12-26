@@ -91,7 +91,10 @@ function TemplatePicker({
             })),
         },
     });
-    const { fields, append } = useFieldArray({ control, name: "services" });
+    const { fields, append, remove } = useFieldArray({
+        control,
+        name: "services",
+    });
     const rows = useWatch({ control, name: "services" });
     const count = rows.filter((row) => row.selected).length;
 
@@ -162,6 +165,13 @@ function TemplatePicker({
                                     />
                                 )}
                             </label>
+                            {/* only an own service has a name to get wrong */}
+                            <FieldError
+                                message={
+                                    errors.services?.[index]?.name?.message
+                                }
+                                className="mt-1 text-sm"
+                            />
                             <div className="mt-3 grid grid-cols-2 gap-3">
                                 {numberFields.map(({ name, label, unit }) => (
                                     <label key={name} className="block text-sm">
@@ -206,6 +216,15 @@ function TemplatePicker({
                                     </label>
                                 ))}
                             </div>
+                            {index >= templates.length && (
+                                <button
+                                    type="button"
+                                    className="btn mt-2 rounded-full btn-ghost text-error btn-sm"
+                                    onClick={() => remove(index)}
+                                >
+                                    Remove
+                                </button>
+                            )}
                         </fieldset>
                     ))}
                     <button

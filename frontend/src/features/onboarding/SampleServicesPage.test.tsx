@@ -51,4 +51,23 @@ describe("SampleServicesPage", () => {
         expect(sent.map((r) => r.url)).toEqual(["/api/v1/services"]);
         expect(sent[0].body).toMatchObject({ categoryId: "kept" });
     });
+
+    it("asks for the name of an own service, which can also be removed", async () => {
+        const sent = fakeApi([], [], undefined, reads);
+        const user = renderAt("/onboarding/services", <SampleServicesPage />);
+        await user.click(
+            await screen.findByRole("button", { name: "+ Add more" }),
+        );
+
+        await user.click(
+            screen.getByRole("button", { name: "Add 2 services" }),
+        );
+
+        expect(await screen.findByText("Enter a name.")).toBeTruthy();
+        expect(sent).toEqual([]);
+
+        await user.click(screen.getByRole("button", { name: "Remove" }));
+
+        expect(screen.queryByLabelText("Service name")).toBeNull();
+    });
 });
