@@ -59,7 +59,7 @@ class StudioServiceTest {
         assertThat(saved.getValue().getProfessionId()).isEqualTo(PROFESSION_ID);
         assertThat(saved.getValue().getName()).isEqualTo(NAME);
         assertThat(saved.getValue().getSlug()).isEqualTo(SLUG);
-        assertThat(response.name()).isEqualTo(NAME);
+        assertThat(response.studioName()).isEqualTo(NAME);
         assertThat(response.slug()).isEqualTo(SLUG);
     }
 
@@ -73,7 +73,7 @@ class StudioServiceTest {
             new CreateStudioRequest("Мария Иванова", PROFESSION_ID, true));
 
         assertThat(response.slug()).isEqualTo("maria-ivanova-nails");
-        assertThat(response.name()).isEqualTo("Мария Иванова");
+        assertThat(response.studioName()).isEqualTo("Мария Иванова");
         verify(slugGenerator, never()).generateSlug(any());
     }
 
@@ -118,7 +118,7 @@ class StudioServiceTest {
         StudioResponse response = studioService.getStudioForOwner(OWNER_ID);
 
         assertThat(response.slug()).isEqualTo(SLUG);
-        assertThat(response.name()).isEqualTo(NAME);
+        assertThat(response.studioName()).isEqualTo(NAME);
     }
 
     @Test

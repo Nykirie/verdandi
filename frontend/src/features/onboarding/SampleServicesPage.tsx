@@ -2,12 +2,19 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { Navigate, useNavigate } from "react-router";
-import { SampleServicesForm, sampleServicesSchema } from "../../api/schemas";
+import {
+    SampleServicesForm,
+    sampleServicesSchema,
+    ServiceForm,
+} from "../../api/schemas";
 import {
     createService,
     getServiceTemplates,
+    OfferedService,
     servicesQuery,
     ServiceTemplate,
+    setServiceVisibility,
+    updateService,
 } from "../../api/services";
 import { FieldError } from "../../components/FieldError";
 import { Loading } from "../../components/PageStatus";
@@ -51,7 +58,7 @@ export function SampleServicesPage() {
     return (
         <TemplatePicker
             templates={templates.data}
-            hasServices={services.data.length > 0}
+            services={services.data}
             categoryName={generalCategoryName(
                 professions.data?.find(
                     (p) => p.professionId === studio.data?.professionId,
@@ -63,11 +70,11 @@ export function SampleServicesPage() {
 
 function TemplatePicker({
     templates,
-    hasServices,
+    services,
     categoryName,
 }: {
     templates: ServiceTemplate[];
-    hasServices: boolean;
+    services: OfferedService[];
     categoryName: string;
 }) {
     const navigate = useNavigate();
@@ -81,15 +88,7 @@ function TemplatePicker({
         formState: { errors, isSubmitting },
     } = useForm<SampleServicesForm>({
         resolver: zodResolver(sampleServicesSchema),
-        defaultValues: {
-            services: templates.map(({ name, durationMin, price }) => ({
-                name,
-                durationMin,
-                price,
-                bufferMin: 0,
-                selected: true,
-            })),
-        },
+        defaultValues: { services: toRows(templates, services) },
     });
     const { fields, append, remove } = useFieldArray({
         control,
@@ -98,27 +97,40 @@ function TemplatePicker({
     const rows = useWatch({ control, name: "services" });
     const count = rows.filter((row) => row.selected).length;
 
-    // nothing to suggest, or the step was already done
-    if (templates.length === 0 || (hasServices && !isSubmitting && !formError))
-        return <Navigate to="/" replace />;
+    // nothing to suggest
+    if (templates.length === 0)
+        return <Navigate to="/onboarding/contacts" replace />;
+
+    const isReturning = services.length > 0;
 
     async function onSubmit(values: SampleServicesForm) {
         await run(async () => {
-            const categoryId = await generalCategoryId(categoryName);
-            if (!categoryId) return "Could not add your services. Try again.";
+            let categoryId: string | undefined;
             // one by one, so the services keep the order they are shown in
             for (const [index, row] of values.services.entries()) {
-                if (!row.selected) continue;
-                const response = await createService({ ...row, categoryId });
-                if (!response.ok)
-                    return "Some services were not saved. Try again.";
-                // a retry must not save this one twice
-                setValue(`services.${index}.selected`, false);
+                const { selected, serviceId, ...service } = row;
+                const saved = services.find((s) => s.id === serviceId);
+                if (saved) {
+                    if (!(await saveChanges(saved, service, selected)))
+                        return "Some changes were not saved. Try again.";
+                } else if (selected) {
+                    categoryId ??= await generalCategoryId(categoryName);
+                    if (!categoryId)
+                        return "Could not add your services. Try again.";
+                    const response = await createService({
+                        ...service,
+                        categoryId,
+                    });
+                    if (!response.ok)
+                        return "Some services were not saved. Try again.";
+                    // a retry must not save this one twice
+                    setValue(`services.${index}.selected`, false);
+                }
             }
             for (const { queryKey } of [servicesQuery, categoriesQuery]) {
                 await queryClient.invalidateQueries({ queryKey });
             }
-            navigate("/", { replace: true });
+            navigate("/onboarding/contacts", { replace: true });
         });
     }
 
@@ -128,7 +140,7 @@ function TemplatePicker({
 
             <div className="mt-6 rounded-xl border border-base-300 bg-base-100 p-4 sm:p-6">
                 <p className="text-center text-xs font-semibold tracking-wide uppercase opacity-60">
-                    Step 2 of 2
+                    Step 2 of 3
                 </p>
                 <h1 className="mt-1 text-center">Your services</h1>
                 <p className="mt-2 text-center text-sm opacity-70">
@@ -216,15 +228,16 @@ function TemplatePicker({
                                     </label>
                                 ))}
                             </div>
-                            {index >= templates.length && (
-                                <button
-                                    type="button"
-                                    className="btn mt-2 rounded-full btn-ghost text-error btn-sm"
-                                    onClick={() => remove(index)}
-                                >
-                                    Remove
-                                </button>
-                            )}
+                            {index >= templates.length &&
+                                !rows[index]?.serviceId && (
+                                    <button
+                                        type="button"
+                                        className="btn mt-2 rounded-full btn-ghost text-error btn-sm"
+                                        onClick={() => remove(index)}
+                                    >
+                                        Remove
+                                    </button>
+                                )}
                         </fieldset>
                     ))}
                     <button
@@ -246,17 +259,21 @@ function TemplatePicker({
                     <button
                         type="submit"
                         className="btn mt-2 h-11 w-full rounded-full shadow-none btn-primary"
-                        disabled={count === 0 || isSubmitting}
+                        disabled={(!isReturning && count === 0) || isSubmitting}
                     >
                         {isSubmitting
-                            ? "Adding…"
-                            : `Add ${count} ${count === 1 ? "service" : "services"}`}
+                            ? "Saving…"
+                            : isReturning
+                              ? "Save and continue"
+                              : `Add ${count} ${count === 1 ? "service" : "services"}`}
                     </button>
                     <button
                         type="button"
                         className="btn h-11 w-full rounded-full btn-ghost"
                         disabled={isSubmitting}
-                        onClick={() => navigate("/", { replace: true })}
+                        onClick={() =>
+                            navigate("/onboarding/contacts", { replace: true })
+                        }
                     >
                         Skip for now
                     </button>
@@ -264,4 +281,55 @@ function TemplatePicker({
             </div>
         </main>
     );
+}
+
+/** The samples with what was saved before, followed by the specialist's own services. */
+function toRows(
+    templates: ServiceTemplate[],
+    services: OfferedService[],
+): SampleServicesForm["services"] {
+    const toRow = ({ id, active, ...service }: OfferedService) => ({
+        ...service,
+        serviceId: id,
+        selected: active,
+    });
+    const samples = templates.map(({ name, durationMin, price }) => {
+        const saved = services.find((s) => s.name === name);
+        return saved
+            ? toRow(saved)
+            : {
+                  name,
+                  durationMin,
+                  price,
+                  bufferMin: 0,
+                  // on the first visit everything is offered ticked
+                  selected: services.length === 0,
+              };
+    });
+    const own = services.filter(
+        (s) => !templates.some((t) => t.name === s.name),
+    );
+    return [...samples, ...own.map(toRow)];
+}
+
+/** Sends only what differs from the saved service; false when the server refuses. */
+async function saveChanges(
+    saved: OfferedService,
+    service: ServiceForm,
+    selected: boolean,
+): Promise<boolean> {
+    if (selected !== saved.active) {
+        const response = await setServiceVisibility(saved.id, selected);
+        if (!response.ok) return false;
+    }
+    const changed =
+        service.name !== saved.name ||
+        service.durationMin !== saved.durationMin ||
+        service.price !== saved.price;
+    if (!selected || !changed) return true;
+    const response = await updateService(saved.id, {
+        ...saved,
+        ...service,
+    });
+    return response.ok;
 }

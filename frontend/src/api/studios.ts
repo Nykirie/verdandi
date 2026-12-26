@@ -1,12 +1,18 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getJson, NotFoundError, post } from "./client";
+import { getJson, NotFoundError, post, put } from "./client";
+import { ContactsForm } from "./schemas";
 
 export type Studio = {
     studioId: string;
     ownerId: string;
     professionId: string;
     slug: string;
-    name: string;
+    studioName: string;
+    specialistName: string | null;
+    phone: string | null;
+    address: string | null;
+    instagram: string | null;
+    comesToClient: boolean | null;
 };
 
 /** Resolves to null when the user has not created a studio yet. */
@@ -35,3 +41,11 @@ export const studioQuery = queryOptions({
     queryKey: ["studio"],
     queryFn: getStudio,
 });
+
+export function updateContacts(contacts: ContactsForm): Promise<Response> {
+    return put(
+        "/api/v1/studios/contacts",
+        JSON.stringify(contacts),
+        "application/json",
+    );
+}

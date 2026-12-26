@@ -3,6 +3,7 @@ package com.nykirie.verdandi.service;
 import com.nykirie.verdandi.dto.CreateStudioRequest;
 import com.nykirie.verdandi.dto.ProfessionResponse;
 import com.nykirie.verdandi.dto.StudioResponse;
+import com.nykirie.verdandi.dto.UpdateStudioContactsRequest;
 import com.nykirie.verdandi.entity.Studio;
 import com.nykirie.verdandi.exception.StudioLimitException;
 import com.nykirie.verdandi.exception.StudioNotFoundException;
@@ -39,8 +40,27 @@ public class StudioService {
             ? slugGenerator.generatePersonalSlug(request.studioName(), professionResponse.code())
             : slugGenerator.generateSlug(request.studioName());
 
-        Studio saved = repository.save(new Studio(ownerId, professionResponse.professionId(), generatedSlug, request.studioName()));
-
+        Studio studio = new Studio(ownerId, professionResponse.professionId(), generatedSlug, request.studioName());
+        if (request.personalName()) {
+            studio.setSpecialistName(request.studioName());
+        }
+        Studio saved = repository.save(studio);
         return StudioResponse.from(saved);
+    }
+
+    @Transactional
+    public StudioResponse addContactsToStudio(UUID ownerId, UpdateStudioContactsRequest request) {
+        Studio studio = repository.findByOwnerId(ownerId)
+            .orElseThrow(StudioNotFoundException::new);
+        studio.setSpecialistName(request.specialistName());
+        studio.setAddress(request.address());
+
+        studio.setPhone(request.phone() == null ? null
+            : PhoneNumbers.toE164(request.phone()).orElseThrow());
+        studio.setInstagram(request.instagram());
+        studio.setComesToClient(request.comesToClient());
+
+        Studio updatedStudio = repository.save(studio);
+        return StudioResponse.from(updatedStudio);
     }
 }

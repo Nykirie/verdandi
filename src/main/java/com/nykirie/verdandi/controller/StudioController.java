@@ -1,11 +1,12 @@
 package com.nykirie.verdandi.controller;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import com.nykirie.verdandi.dto.CreateStudioRequest;
 import com.nykirie.verdandi.dto.StudioResponse;
+import com.nykirie.verdandi.dto.UpdateStudioContactsRequest;
 import com.nykirie.verdandi.security.AppUserPrincipal;
 import com.nykirie.verdandi.service.StudioService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -13,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -37,5 +39,13 @@ public class StudioController {
                                                        @Valid @RequestBody CreateStudioRequest createStudioRequest) {
         StudioResponse response = service.createStudio(principal.getId(), createStudioRequest);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @Operation(summary = "Add contacts to my studio")
+    @PutMapping("/contacts")
+    public ResponseEntity<StudioResponse> addContactsToStudio(@AuthenticationPrincipal AppUserPrincipal principal,
+                                                              @Valid @RequestBody UpdateStudioContactsRequest updateStudioContactsRequest) {
+        StudioResponse studioResponse = service.addContactsToStudio(principal.getId(), updateStudioContactsRequest);
+        return ResponseEntity.ok(studioResponse);
     }
 }
