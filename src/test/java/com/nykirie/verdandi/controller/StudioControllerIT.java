@@ -257,7 +257,7 @@ class StudioControllerIT extends AbstractPostgresTest {
         createStudio(ana, "Мария Ногти", profession.getId()).andExpect(status().isCreated());
         updateContacts(ana, CONTACTS).andExpect(status().isOk());
 
-        updateContacts(ana, "{\"phone\":\"  \",\"instagram\":\"\",\"comesToClient\":false}")
+        updateContacts(ana, "{\"specialistName\":\"Мария\",\"phone\":\"  \",\"instagram\":\"\",\"comesToClient\":false}")
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.phone").isEmpty())
             .andExpect(jsonPath("$.instagram").isEmpty())
@@ -270,9 +270,19 @@ class StudioControllerIT extends AbstractPostgresTest {
         LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
         createStudio(ana, "Мария Ногти", profession.getId()).andExpect(status().isCreated());
 
-        updateContacts(ana, "{\"phone\":\"123\",\"comesToClient\":false}")
+        updateContacts(ana, "{\"specialistName\":\"Мария\",\"phone\":\"123\",\"comesToClient\":false}")
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.fieldErrors[0].field").value("phone"));
+    }
+
+    @Test
+    void updateContacts_whenTheNameIsBlank_returns400WithAFieldError() throws Exception {
+        LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
+        createStudio(ana, "Мария Ногти", profession.getId()).andExpect(status().isCreated());
+
+        updateContacts(ana, "{\"specialistName\":\"  \",\"comesToClient\":false}")
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.fieldErrors[0].field").value("specialistName"));
     }
 
     @Test

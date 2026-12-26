@@ -61,6 +61,25 @@ export const serviceSchema = z.object({
 export type ServiceForm = z.infer<typeof serviceSchema>;
 
 export const sampleServicesSchema = z.object({
-    services: z.array(serviceSchema.extend({ selected: z.boolean() })),
+    services: z.array(
+        serviceSchema.extend({
+            selected: z.boolean(),
+            // set on a row that is already saved
+            serviceId: z.string().optional(),
+        }),
+    ),
 });
 export type SampleServicesForm = z.infer<typeof sampleServicesSchema>;
+
+export const contactsSchema = z.object({
+    specialistName: z
+        .string()
+        .trim()
+        .min(1, "Enter a name.")
+        .max(100, "At most 100 characters."),
+    phone: z.string().nullish(),
+    address: z.string().nullish(),
+    instagram: z.string().nullish(),
+    comesToClient: z.boolean(),
+});
+export type ContactsForm = z.infer<typeof contactsSchema>;
