@@ -28,7 +28,7 @@ export function setCategoryVisibility(
 ): Promise<Response> {
     return put(
         `${URL}/${id}/visibility`,
-        JSON.stringify({ active }),
+        JSON.stringify({ isActive: active }),
         "application/json",
     );
 }

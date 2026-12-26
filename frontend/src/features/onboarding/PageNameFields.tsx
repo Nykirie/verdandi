@@ -6,7 +6,14 @@ import { cardClass, tickClass } from "./choiceCard";
 import { previewSlug } from "./previewSlug";
 
 const OTHER_CODE = "OTHER";
-
+const STUDIO_EXAMPLES: Record<string, string> = {
+    NAILS: "Your Nails Salon",
+    HAIR: "Your Hair Salon",
+    BARBER: "Your Barbershop",
+    BEAUTY: "Your Beauty Studio",
+    MASSAGE: "Your Massage Studio",
+    FITNESS: "Your Fitness coach",
+};
 // on a phone one title wraps and the other does not; both get two lines, so the texts line up
 const titleClass = "flex min-h-10 items-center font-semibold sm:min-h-0";
 // room for two lines, so a shorter text does not resize the cards
@@ -78,7 +85,7 @@ export function PageNameFields({
                             <span className={hintClass}>
                                 {profession?.code === OTHER_CODE
                                     ? "Your own name"
-                                    : "We add your profession"}
+                                    : "We add your profession to the address"}
                             </span>
                         </span>
                     </label>
@@ -95,7 +102,9 @@ export function PageNameFields({
                     autoFocus
                     autoComplete={isPersonal ? "name" : "organization"}
                     placeholder={
-                        isPersonal ? "e.g. Maria Petrova" : "e.g. Maria Nails"
+                        isPersonal
+                            ? "e.g. Your Name Here"
+                            : `e.g. ${STUDIO_EXAMPLES[profession?.code ?? ""] ?? "Your Studio"}`
                     }
                     className="input h-11 w-full border-base-300"
                     aria-invalid={!!error}
