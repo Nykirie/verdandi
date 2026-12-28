@@ -40,9 +40,6 @@ const optionalClass = "font-normal opacity-70";
 // white until picked, then filled
 const chipClass = (chosen: boolean) =>
     `btn h-7 rounded-full text-xs shadow-none btn-sm sm:text-sm ${chosen ? "btn-primary" : "border-base-300 bg-base-100 font-normal"}`;
-// the unit inside the box replaces the browser's up and down arrows
-const numberClass =
-    "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none";
 
 type Props = {
     title: string;
@@ -194,7 +191,7 @@ export function ServiceEditor({
                             <input
                                 type="number"
                                 inputMode="decimal"
-                                className={numberClass}
+                                className="no-spinner"
                                 {...describe(name)}
                                 {...register(name, { valueAsNumber: true })}
                             />

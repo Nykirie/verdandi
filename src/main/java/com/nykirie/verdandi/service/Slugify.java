@@ -27,10 +27,6 @@ public final class Slugify {
     }
 
     public static String slugify(String name) {
-        return slugify(name, MAX_LENGTH);
-    }
-
-    public static String slugify(String name, int maxLength) {
         String lowerCaseName = name.toLowerCase(Locale.ROOT);
         String slugged = transliterate(IA_AT_WORD_END.matcher(lowerCaseName).replaceAll("ia"));
 
@@ -38,7 +34,7 @@ public final class Slugify {
         String dashed = NOT_ALLOWED.matcher(plain).replaceAll("-");
         String slug = trimDashes(dashed);
 
-        return truncate(slug, maxLength);
+        return truncate(slug);
     }
 
     private static String transliterate(String text) {
@@ -49,11 +45,11 @@ public final class Slugify {
         return latin.toString();
     }
 
-    private static String truncate(String slug, int maxLength) {
-        if (slug.length() <= maxLength) {
+    private static String truncate(String slug) {
+        if (slug.length() <= MAX_LENGTH) {
             return slug;
         }
-        return trimDashes(slug.substring(0, maxLength));
+        return trimDashes(slug.substring(0, MAX_LENGTH));
     }
 
     private static String trimDashes(String text) {

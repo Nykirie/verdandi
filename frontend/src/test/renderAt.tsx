@@ -9,10 +9,10 @@ function Elsewhere() {
 }
 
 /** Shows a page at its address; leaving it prints where the user ended up. */
-export function renderAt(path: string, page: ReactNode) {
+export function renderAt(path: string, page: ReactNode, url = path) {
     render(
         <QueryClientProvider client={new QueryClient()}>
-            <MemoryRouter initialEntries={[path]}>
+            <MemoryRouter initialEntries={[url]}>
                 <Routes>
                     <Route path={path} element={page} />
                     <Route path="*" element={<Elsewhere />} />

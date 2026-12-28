@@ -22,7 +22,6 @@ export const onboardingSchema = z.object({
         .min(1, "Enter a name.")
         .max(100, "At most 100 characters."),
     professionId: z.string().min(1, "Choose a profession."),
-    nameKind: z.enum(["studio", "personal"]),
 });
 export type OnboardingForm = z.infer<typeof onboardingSchema>;
 
@@ -64,8 +63,6 @@ export const sampleServicesSchema = z.object({
     services: z.array(
         serviceSchema.extend({
             selected: z.boolean(),
-            // set on a row that is already saved
-            serviceId: z.string().optional(),
         }),
     ),
 });
@@ -77,9 +74,28 @@ export const contactsSchema = z.object({
         .trim()
         .min(1, "Enter a name.")
         .max(100, "At most 100 characters."),
-    phone: z.string().nullish(),
-    address: z.string().nullish(),
-    instagram: z.string().nullish(),
+    // the limits are the server's, so a long value is reported on its own step
+    phone: z
+        .string()
+        .trim()
+        .min(1, "Enter your phone.")
+        .max(20, "At most 20 characters."),
+    address: z.string().max(200, "At most 200 characters.").nullish(),
+    instagram: z.string().max(30, "At most 30 characters.").nullish(),
     comesToClient: z.boolean(),
 });
 export type ContactsForm = z.infer<typeof contactsSchema>;
+
+// the onboarding asks for the contacts on two steps
+export const personSchema = contactsSchema.pick({
+    specialistName: true,
+    phone: true,
+    instagram: true,
+});
+export type PersonForm = z.infer<typeof personSchema>;
+
+export const workplaceSchema = contactsSchema.pick({
+    address: true,
+    comesToClient: true,
+});
+export type WorkplaceForm = z.infer<typeof workplaceSchema>;

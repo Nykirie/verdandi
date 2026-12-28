@@ -1,149 +1,206 @@
-import { Navigate, useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { type OnboardingForm, onboardingSchema } from "../../api/schemas";
-import { PageNameFields } from "./PageNameFields";
-import { ProfessionPicker } from "./ProfessionPicker";
-import { professionsQuery } from "../../api/professions";
-import { FieldError } from "../../components/FieldError";
+import { useState } from "react";
+import {
+    Navigate,
+    useLocation,
+    useNavigate,
+    useSearchParams,
+} from "react-router";
+import {
+    personSchema,
+    type OnboardingForm,
+    type PersonForm,
+    type SampleServicesForm,
+    type ServiceForm,
+    type WorkplaceForm,
+} from "../../api/schemas";
 import { createStudio, studioQuery } from "../../api/studios";
+import { clearDraft, useDraftState } from "../../lib/onboardingDraft";
 import { useServerAction } from "../../lib/useServerAction";
-
-const OTHER_PROFESSION = "Other";
+import { ContactsStep } from "./ContactsStep";
+import { ServicesStep } from "./ServicesStep";
+import { StudioStep } from "./StudioStep";
+import { WorkplaceStep } from "./WorkplaceStep";
 
 export function OnboardingPage() {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const { error: formError, run } = useServerAction();
 
+    // the step is in the address, so the back button of the browser works
+    const [params, setParams] = useSearchParams();
+    const location = useLocation();
+    const [studioData, setStudioData] = useDraftState<
+        OnboardingForm | undefined
+    >("studio", undefined);
+    // what is typed on the first step before Next
+    const [studioTyped, setStudioTyped] = useDraftState<
+        OnboardingForm | undefined
+    >("studioTyped", undefined);
+    const [person, setPerson] = useDraftState<PersonForm | undefined>(
+        "person",
+        undefined,
+    );
+    const [workplace, setWorkplace] = useDraftState<WorkplaceForm | undefined>(
+        "workplace",
+        undefined,
+    );
+    // each profession has its own samples, so its own edits
+    const [servicesByProfession, setServicesByProfession] = useDraftState<
+        Record<string, SampleServicesForm>
+    >("services", {});
+    // where the page would be if it were created now
+    const [slug, setSlug] = useDraftState("slug", "");
+
+    const [nameError, setNameError] = useState<string>();
+    const [phoneError, setPhoneError] = useState<string>();
+
     const { data: studio } = useQuery(studioQuery);
-    const { data: professions, isPending: professionsPending } =
-        useQuery(professionsQuery);
 
-    const {
-        register: field,
-        handleSubmit,
-        setError,
-        watch,
-        formState: { errors, isSubmitting, isSubmitSuccessful, isValid },
-    } = useForm<OnboardingForm>({
-        resolver: zodResolver(onboardingSchema),
-        mode: "onChange",
-        defaultValues: { nameKind: "studio", professionId: "" },
-    });
-    const isPersonal = watch("nameKind") === "personal";
-    const name = watch("studioName") ?? "";
-    const professionId = watch("professionId");
+    // an address cannot jump over a step that is still empty
+    const reachable = !studioData
+        ? 1
+        : !personSchema.safeParse(person).success
+          ? 2
+          : 4;
+    const step = Math.min(Number(params.get("step")) || 1, reachable);
 
-    // A user who already has a studio has nothing to set up here; one who has
-    // just created it goes on to step 2.
-    if (studio) {
-        const justCreated = isSubmitting || isSubmitSuccessful;
-        return (
-            <Navigate to={justCreated ? "/onboarding/services" : "/"} replace />
-        );
+    function goTo(next: number) {
+        setParams({ step: String(next) }, { state: { fromStep: true } });
     }
 
-    // "Other" always goes last; the rest are sorted by name.
-    const sortedProfessions = [...(professions ?? [])].sort((a, b) => {
-        if (a.name === OTHER_PROFESSION) return 1;
-        if (b.name === OTHER_PROFESSION) return -1;
-        return a.name.localeCompare(b.name);
-    });
+    function goBack() {
+        // opened straight at this step: there is nothing of ours to go back to
+        if (location.state?.fromStep) navigate(-1);
+        else setParams({ step: String(step - 1) }, { replace: true });
+    }
 
-    const profession = sortedProfessions.find(
-        (p) => p.professionId === professionId,
-    );
+    function handleStudio(values: OnboardingForm, newSlug: string) {
+        setNameError(undefined);
+        setStudioData(values);
+        setStudioTyped(undefined);
+        setSlug(newSlug);
+        goTo(2);
+    }
 
-    async function onSubmit(values: OnboardingForm) {
+    async function create(services: ServiceForm[]) {
+        setPhoneError(undefined);
         await run(async () => {
-            const response = await createStudio(
-                values.studioName,
-                values.professionId,
-                values.nameKind === "personal",
-            );
-            if (response.ok) {
-                await queryClient.invalidateQueries({
-                    queryKey: studioQuery.queryKey,
-                });
-                navigate("/onboarding/services", { replace: true });
-            } else if (response.status === 409) {
+            const response = await createStudio({
+                studioName: studioData!.studioName,
+                professionId: studioData!.professionId,
+                services,
+                contacts: {
+                    ...person!,
+                    address: workplace?.address ?? "",
+                    comesToClient: workplace?.comesToClient ?? false,
+                },
+            });
+            if (!response.ok) {
                 const body = await response.json();
-                if (body.code === "STUDIO_LIMIT_REACHED")
-                    return "You already have a studio.";
-                if (body.code !== "SLUG_RESERVED")
-                    return "This name was just taken. Try again.";
-                setError("studioName", {
-                    message: "This name is not available.",
-                });
-            } else if (response.status === 400) {
-                const body = await response.json();
-                if (body.fieldErrors?.length) {
-                    for (const e of body.fieldErrors) {
-                        setError(e.field, { message: e.message });
-                    }
-                } else {
-                    setError("professionId", {
-                        message: "Choose another profession.",
-                    });
+                if (body.code === "SLUG_RESERVED") {
+                    setNameError("This name is not available.");
+                    goTo(1);
+                    return;
                 }
-            } else {
+                const phone = body.fieldErrors?.find(
+                    (e: { field: string }) => e.field === "contacts.phone",
+                );
+                if (phone) {
+                    setPhoneError(phone.message);
+                    goTo(2);
+                    return;
+                }
                 return "Could not create the studio. Try again.";
             }
+            await queryClient.invalidateQueries({
+                queryKey: studioQuery.queryKey,
+            });
+            clearDraft();
+            navigate("/", { replace: true });
         });
     }
 
+    function createWithServices(values: SampleServicesForm) {
+        return create(
+            values.services
+                .filter((s) => s.selected)
+                .map(({ name, durationMin, bufferMin, price }) => ({
+                    name,
+                    durationMin,
+                    bufferMin,
+                    price,
+                })),
+        );
+    }
+
+    function keepServices(values: SampleServicesForm) {
+        setServicesByProfession((all) => ({
+            ...all,
+            [studioData!.professionId]: values,
+        }));
+    }
+
+    if (studio) return <Navigate to="/" replace />;
+    if (step === 1 || !studioData)
+        return (
+            <StudioStep
+                defaultValues={studioTyped ?? studioData}
+                nameError={nameError}
+                onType={setStudioTyped}
+                onNext={handleStudio}
+            />
+        );
+    if (step === 2 || !person)
+        return (
+            <ContactsStep
+                defaultValues={person}
+                phoneError={phoneError}
+                onType={setPerson}
+                onBack={(values) => {
+                    setPerson(values);
+                    goBack();
+                }}
+                onNext={(values) => {
+                    setPerson(values);
+                    setPhoneError(undefined);
+                    goTo(3);
+                }}
+            />
+        );
+    if (step === 3)
+        return (
+            <WorkplaceStep
+                defaultValues={workplace}
+                onType={setWorkplace}
+                onBack={(values) => {
+                    setWorkplace(values);
+                    goBack();
+                }}
+                onNext={(values) => {
+                    setWorkplace(values);
+                    goTo(4);
+                }}
+                onSkip={() => {
+                    setWorkplace(undefined);
+                    goTo(4);
+                }}
+            />
+        );
     return (
-        <main className="mx-auto flex min-h-screen w-full max-w-lg flex-col justify-center px-6 py-10">
-            <p className="brand text-center text-primary">Verdandi</p>
-
-            <div className="mt-6 rounded-3xl border border-base-200 bg-base-100 p-6 shadow-sm sm:p-8">
-                <p className="text-center text-xs font-semibold tracking-wide uppercase opacity-60">
-                    Step 1 of 3
-                </p>
-                <h1 className="mt-1 text-center text-3xl">
-                    Set up your studio
-                </h1>
-                <p className="mt-2 text-center text-sm opacity-70">
-                    This is the page your clients will book on.
-                </p>
-
-                <form
-                    className="mt-8 flex flex-col gap-6"
-                    onSubmit={handleSubmit(onSubmit)}
-                    noValidate
-                >
-                    <ProfessionPicker
-                        professions={sortedProfessions}
-                        loading={professionsPending}
-                        error={errors.professionId?.message}
-                        field={field("professionId")}
-                    />
-
-                    <PageNameFields
-                        isPersonal={isPersonal}
-                        profession={profession}
-                        name={name}
-                        error={errors.studioName?.message}
-                        kindField={field("nameKind")}
-                        nameField={field("studioName")}
-                    />
-
-                    <FieldError message={formError} className="text-sm" />
-
-                    <button
-                        type="submit"
-                        className="btn h-11 w-full rounded-full shadow-none btn-primary"
-                        disabled={!isValid || isSubmitting}
-                    >
-                        {isSubmitting && (
-                            <span className="loading loading-sm loading-spinner" />
-                        )}
-                        {isSubmitting ? "Creating…" : "Create studio"}
-                    </button>
-                </form>
-            </div>
-        </main>
+        <ServicesStep
+            key={studioData.professionId}
+            professionId={studioData.professionId}
+            defaultValues={servicesByProfession[studioData.professionId]}
+            slug={slug}
+            formError={formError}
+            onType={keepServices}
+            onBack={(values) => {
+                keepServices(values);
+                goBack();
+            }}
+            onCreate={createWithServices}
+            onSkip={() => create([])}
+        />
     );
 }

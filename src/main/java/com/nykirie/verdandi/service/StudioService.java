@@ -1,7 +1,8 @@
 package com.nykirie.verdandi.service;
 
 import com.nykirie.verdandi.dto.CreateStudioRequest;
-import com.nykirie.verdandi.dto.ProfessionResponse;
+import com.nykirie.verdandi.dto.SlugRequest;
+import com.nykirie.verdandi.dto.SlugResponse;
 import com.nykirie.verdandi.dto.StudioResponse;
 import com.nykirie.verdandi.dto.UpdateStudioContactsRequest;
 import com.nykirie.verdandi.entity.Studio;
@@ -28,22 +29,23 @@ public class StudioService {
         return StudioResponse.from(studio);
     }
 
+    /** The address a studio would get now. Nothing is reserved until the studio is created. */
+    @Transactional(readOnly = true)
+    public SlugResponse findSlug(SlugRequest request) {
+        return new SlugResponse(slugGenerator.generateSlug(request.studioName()));
+    }
+
     @Transactional
     public StudioResponse createStudio(UUID ownerId, CreateStudioRequest request) {
-        ProfessionResponse professionResponse = professionService.getActiveProfessionById(request.professionId());
+        professionService.getActiveProfessionById(request.professionId());
 
         //Free plan versions are limited to one studio per owner
         if (repository.existsByOwnerId(ownerId)) {
             throw new StudioLimitException("Studio limit reached.");
         }
-        String generatedSlug = request.personalName()
-            ? slugGenerator.generatePersonalSlug(request.studioName(), professionResponse.code())
-            : slugGenerator.generateSlug(request.studioName());
+        String generatedSlug = slugGenerator.generateSlug(request.studioName());
 
-        Studio studio = new Studio(ownerId, professionResponse.professionId(), generatedSlug, request.studioName());
-        if (request.personalName()) {
-            studio.setSpecialistName(request.studioName());
-        }
+        Studio studio = new Studio(ownerId, request.professionId(), generatedSlug, request.studioName());
         Studio saved = repository.save(studio);
         return StudioResponse.from(saved);
     }
@@ -52,13 +54,13 @@ public class StudioService {
     public StudioResponse addContactsToStudio(UUID ownerId, UpdateStudioContactsRequest request) {
         Studio studio = repository.findByOwnerId(ownerId)
             .orElseThrow(StudioNotFoundException::new);
-        studio.setSpecialistName(request.specialistName());
-        studio.setAddress(request.address());
 
-        studio.setPhone(request.phone() == null ? null
-            : PhoneNumbers.toE164(request.phone()).orElseThrow());
+        studio.setSpecialistName(request.specialistName());
         studio.setInstagram(request.instagram());
         studio.setComesToClient(request.comesToClient());
+        studio.setAddress(request.address());
+        studio.setPhone(request.phone() == null ? null
+            : PhoneNumbers.toE164(request.phone()).orElseThrow());
 
         Studio updatedStudio = repository.save(studio);
         return StudioResponse.from(updatedStudio);

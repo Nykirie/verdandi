@@ -4,7 +4,6 @@ import com.nykirie.verdandi.AbstractPostgresTest;
 import com.nykirie.verdandi.controller.LoginHelper.LoggedInUser;
 import com.nykirie.verdandi.entity.Profession;
 import com.nykirie.verdandi.entity.ServiceTemplate;
-import com.nykirie.verdandi.entity.Studio;
 import com.nykirie.verdandi.repository.AppUserRepository;
 import com.nykirie.verdandi.repository.ProfessionRepository;
 import com.nykirie.verdandi.repository.ServiceTemplateRepository;
@@ -71,16 +70,17 @@ class ServiceTemplateControllerIT extends AbstractPostgresTest {
     }
 
     @Test
-    void getTemplates_returnsOnlyThoseOfTheStudiosProfessionInOrder() throws Exception {
+    void getTemplates_returnsOnlyThoseOfTheAskedProfessionInOrder() throws Exception {
         Profession hair = profession();
         Profession nails = profession();
         template(hair, "Hair colouring", 2);
         template(hair, "Haircut", 1);
         template(nails, "Manicure", 1);
+        // no studio: onboarding asks before it is saved
         LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
-        studioRepository.save(new Studio(ana.id(), hair.getId(), "ana-hair", "Studio"));
 
-        mockMvc.perform(get(TEMPLATES_URL).session(ana.session()))
+        mockMvc.perform(get(TEMPLATES_URL).param("professionId", hair.getId().toString())
+                .session(ana.session()))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.length()").value(2))
             .andExpect(jsonPath("$[0].name").value("Haircut"))
@@ -97,12 +97,11 @@ class ServiceTemplateControllerIT extends AbstractPostgresTest {
     }
 
     @Test
-    void getTemplates_whenUserHasNoStudio_returns404() throws Exception {
+    void getTemplates_withoutAProfession_returns400() throws Exception {
         LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
 
         mockMvc.perform(get(TEMPLATES_URL).session(ana.session()))
-            .andExpect(status().isNotFound())
-            .andExpect(jsonPath("$.code").value("STUDIO_NOT_FOUND"));
+            .andExpect(status().isBadRequest());
     }
 
     private Profession profession() {

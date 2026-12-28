@@ -18,7 +18,6 @@ import { VerifyEmailPage } from "./features/auth/VerifyEmailPage";
 import { RequireStudio } from "./features/onboarding/RequireStudio";
 import { UnauthorizedError } from "./api/client";
 import { Loading } from "./components/PageStatus";
-import { ContactsPage } from "./features/onboarding/ContactsPage";
 
 // A 401 will not get better by retrying, so it is shown at once; other errors are retried twice.
 const queryClient = new QueryClient({
@@ -39,11 +38,7 @@ const OnboardingPage = lazy(() =>
         default: m.OnboardingPage,
     })),
 );
-const SampleServicesPage = lazy(() =>
-    import("./features/onboarding/SampleServicesPage").then((m) => ({
-        default: m.SampleServicesPage,
-    })),
-);
+
 createRoot(document.getElementById("root")!).render(
     <StrictMode>
         <QueryClientProvider client={queryClient}>
@@ -67,14 +62,6 @@ createRoot(document.getElementById("root")!).render(
                                 element={<OnboardingPage />}
                             />
                             <Route element={<RequireStudio />}>
-                                <Route
-                                    path="/onboarding/services"
-                                    element={<SampleServicesPage />}
-                                />
-                                <Route
-                                    path="/onboarding/contacts"
-                                    element={<ContactsPage />}
-                                />
                                 <Route element={<Layout />}>
                                     <Route
                                         path="/"
