@@ -12,6 +12,8 @@ import com.nykirie.verdandi.service.OfferedServiceService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -40,6 +42,7 @@ class StudioControllerIT extends AbstractPostgresTest {
     private static final String STUDIOS_URL = "/api/v1/studios";
     private static final String SLUG_URL = "/api/v1/studios/slug";
     private static final String CONTACTS_URL = STUDIOS_URL + "/contacts";
+    private static final String THEME_URL = STUDIOS_URL + "/theme";
     private static final String CONTACTS = """
         {"specialistName":"Мария Петрова","phone":"0888 123 456","address":"ул. Шипка 1, София",
          "comesToClient":true,"instagram":"maria.nails"}
@@ -471,6 +474,60 @@ class StudioControllerIT extends AbstractPostgresTest {
 
     private ResultActions updateContacts(LoggedInUser user, String body) throws Exception {
         return mockMvc.perform(put(CONTACTS_URL).session(user.session()).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test
+    void changeTheme_savesTheNewTheme() throws Exception {
+        LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
+        createStudio(ana, "Мария Ногти", profession.getId()).andExpect(status().isCreated());
+
+        changeTheme(ana, "{\"theme\":\"NOTT\"}")
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.theme").value("NOTT"));
+
+        mockMvc.perform(get(STUDIOS_URL).session(ana.session()))
+            .andExpect(jsonPath("$.theme").value("NOTT"));
+    }
+
+    @Test
+    void changeTheme_leavesOtherStudiosAsTheyWere() throws Exception {
+        LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
+        LoggedInUser ivo = loginHelper.logInAsSpecialist("ivo@example.com");
+        createStudio(ana, "Мария Ногти", profession.getId()).andExpect(status().isCreated());
+        createStudio(ivo, "Ivo Fitness", profession.getId()).andExpect(status().isCreated());
+
+        changeTheme(ana, "{\"theme\":\"NOTT\"}").andExpect(status().isOk());
+
+        mockMvc.perform(get(STUDIOS_URL).session(ivo.session()))
+            .andExpect(jsonPath("$.theme").value("FREYA"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"theme\":null}", "{\"theme\":\"PINK\"}"})
+    void changeTheme_whenTheThemeIsMissingOrUnknown_returns400(String body) throws Exception {
+        LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
+        createStudio(ana, "Мария Ногти", profession.getId()).andExpect(status().isCreated());
+
+        changeTheme(ana, body).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void changeTheme_whenTheUserHasNoStudio_returns404() throws Exception {
+        LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
+
+        changeTheme(ana, "{\"theme\":\"NOTT\"}").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void changeTheme_whenNotLoggedIn_returns401() throws Exception {
+        mockMvc.perform(put(THEME_URL).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"theme\":\"NOTT\"}"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    private ResultActions changeTheme(LoggedInUser user, String body) throws Exception {
+        return mockMvc.perform(put(THEME_URL).session(user.session()).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 

@@ -5,6 +5,7 @@ import com.nykirie.verdandi.dto.SlugRequest;
 import com.nykirie.verdandi.dto.SlugResponse;
 import com.nykirie.verdandi.dto.StudioResponse;
 import com.nykirie.verdandi.dto.UpdateStudioContactsRequest;
+import com.nykirie.verdandi.dto.UpdateThemeRequest;
 import com.nykirie.verdandi.security.AppUserPrincipal;
 import com.nykirie.verdandi.service.OnboardingService;
 import com.nykirie.verdandi.service.StudioService;
@@ -58,4 +59,13 @@ public class StudioController {
         StudioResponse studioResponse = service.addContactsToStudio(principal.getId(), updateStudioContactsRequest);
         return ResponseEntity.ok(studioResponse);
     }
+
+    @Operation(summary = "Pick a theme for a studio")
+    @PutMapping("/theme")
+    public ResponseEntity<StudioResponse> changeStudioTheme(@AuthenticationPrincipal AppUserPrincipal principal,
+                                                            @Valid @RequestBody UpdateThemeRequest updateThemeRequest) {
+        StudioResponse studioResponse = service.changeStudioTheme(principal.getId(), updateThemeRequest);
+        return ResponseEntity.ok(studioResponse);
+    }
+
 }

@@ -3,7 +3,9 @@ package com.nykirie.verdandi.service;
 import com.nykirie.verdandi.dto.CreateStudioRequest;
 import com.nykirie.verdandi.dto.ProfessionResponse;
 import com.nykirie.verdandi.dto.StudioResponse;
+import com.nykirie.verdandi.dto.UpdateThemeRequest;
 import com.nykirie.verdandi.entity.Studio;
+import com.nykirie.verdandi.entity.StudioTheme;
 import com.nykirie.verdandi.exception.InvalidProfessionException;
 import com.nykirie.verdandi.exception.SlugIsReservedException;
 import com.nykirie.verdandi.exception.StudioLimitException;
@@ -113,6 +115,27 @@ class StudioServiceTest {
 
         assertThatThrownBy(() -> studioService.findStudioBySlug(SLUG))
             .isInstanceOf(StudioNotFoundException.class);
+    }
+
+    @Test
+    void changeStudioTheme_setsTheThemeOfTheOwnersStudio() {
+        Studio studio = new Studio(OWNER_ID, PROFESSION_ID, SLUG, NAME);
+        when(studioRepository.findByOwnerId(OWNER_ID)).thenReturn(Optional.of(studio));
+        when(studioRepository.save(studio)).thenReturn(studio);
+
+        StudioResponse response = studioService.changeStudioTheme(OWNER_ID, new UpdateThemeRequest(StudioTheme.NOTT));
+
+        assertThat(response.theme()).isEqualTo(StudioTheme.NOTT);
+    }
+
+    @Test
+    void changeStudioTheme_whenTheOwnerHasNoStudio_throwsAndSavesNothing() {
+        when(studioRepository.findByOwnerId(OWNER_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> studioService.changeStudioTheme(OWNER_ID, new UpdateThemeRequest(StudioTheme.NOTT)))
+            .isInstanceOf(StudioNotFoundException.class);
+
+        verify(studioRepository, never()).save(any());
     }
 
     @Test
