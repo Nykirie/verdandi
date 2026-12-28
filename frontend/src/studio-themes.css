@@ -1,0 +1,56 @@
+/* one block per StudioTheme; the text on a button has the colour of the page */
+[data-theme="FREYA"] {
+  --color-base-100: #fdf9f7;
+  --color-base-200: #f4e7e0;
+  --color-base-300: #ead9d0;
+  --color-base-content: #33231f;
+  --color-primary: #3d2a25;
+  --color-primary-content: #f9f2ee;
+  --bg: #f9f2ee;
+  --text: #33231f;
+}
+
+[data-theme="SAGA"] {
+  --color-base-100: #fffdf8;
+  --color-base-200: #f2ebdf;
+  --color-base-300: #e2d5c0;
+  --color-base-content: #3f2a22;
+  --color-primary: #85573f;
+  --color-primary-content: #f5efe3;
+  --bg: #f5efe3;
+  --text: #3f2a22;
+}
+
+[data-theme="IDUN"] {
+  --color-base-100: #fbfcf9;
+  --color-base-200: #d5e5cc;
+  --color-base-300: #c3d7b9;
+  --color-base-content: #25332a;
+  --color-primary: #3f5a45;
+  --color-primary-content: #e6efdf;
+  --bg: #e6efdf;
+  --text: #25332a;
+}
+
+[data-theme="EIR"] {
+  --color-base-100: #ffffff;
+  --color-base-200: #efefee;
+  --color-base-300: #e2e2e0;
+  --color-base-content: #202022;
+  --color-primary: #2b2b2e;
+  --color-primary-content: #f7f7f6;
+  --bg: #f7f7f6;
+  --text: #202022;
+}
+
+[data-theme="NOTT"] {
+  color-scheme: dark;
+  --color-base-100: #1c2436;
+  --color-base-200: #28324a;
+  --color-base-300: #34405c;
+  --color-base-content: #eef1f8;
+  --color-primary: #a9bde8;
+  --color-primary-content: #121826;
+  --bg: #121826;
+  --text: #eef1f8;
+}

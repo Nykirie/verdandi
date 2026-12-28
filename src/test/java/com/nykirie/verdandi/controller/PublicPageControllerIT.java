@@ -14,6 +14,8 @@ import com.nykirie.verdandi.repository.StudioRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -32,6 +34,7 @@ import static org.hamcrest.Matchers.stringContainsInOrder;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -231,6 +234,21 @@ class PublicPageControllerIT extends AbstractPostgresTest {
         for (StudioTheme theme : StudioTheme.values()) {
             assertThat(css).containsPattern("data-theme=\"?" + theme.name());
         }
+    }
+
+    @Test
+    void studioPage_mayBeFramedOnlyByOurOwnSite() throws Exception {
+        saveStudio("maria-nogti", "Мария Ногти");
+
+        mockMvc.perform(get("/maria-nogti"))
+            .andExpect(header().string("X-Frame-Options", "SAMEORIGIN"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/app/index.html", "/app/settings", "/app", "/api/v1/studios"})
+    void everythingElse_mayNotBeFramed(String url) throws Exception {
+        mockMvc.perform(get(url))
+            .andExpect(header().string("X-Frame-Options", "DENY"));
     }
 
     private void saveInCategory(OfferedService service, ServiceCategory category) {
