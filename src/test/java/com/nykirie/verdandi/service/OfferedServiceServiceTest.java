@@ -1,5 +1,6 @@
 package com.nykirie.verdandi.service;
 
+import com.nykirie.verdandi.entity.StudioTheme;
 import com.nykirie.verdandi.dto.OfferServiceRequest;
 import com.nykirie.verdandi.dto.OfferedServiceResponse;
 import com.nykirie.verdandi.dto.ReorderServicesRequest;
@@ -54,7 +55,7 @@ class OfferedServiceServiceTest {
     @BeforeEach
     void setUp() {
         when(studioService.getStudioForOwner(OWNER_ID))
-            .thenReturn(new StudioResponse(STUDIO_ID, OWNER_ID, UUID.randomUUID(), "maria", "Maria", null, null, null, null, false));
+            .thenReturn(new StudioResponse(STUDIO_ID, OWNER_ID, UUID.randomUUID(), "maria", "Maria", null, null, null, null, false, StudioTheme.FREYA));
     }
 
     @Test

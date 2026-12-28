@@ -1,0 +1,3 @@
+ALTER TABLE studio
+  ADD COLUMN theme VARCHAR(30) NOT NULL DEFAULT 'FREYA',
+  ADD CONSTRAINT ck_studio_theme CHECK (theme IN ('FREYA', 'SAGA', 'IDUN', 'EIR', 'NOTT'));

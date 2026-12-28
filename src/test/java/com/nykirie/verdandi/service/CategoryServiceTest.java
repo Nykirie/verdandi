@@ -1,5 +1,6 @@
 package com.nykirie.verdandi.service;
 
+import com.nykirie.verdandi.entity.StudioTheme;
 import com.nykirie.verdandi.dto.ReorderCategoriesRequest;
 import com.nykirie.verdandi.dto.ServiceCategoryRequest;
 import com.nykirie.verdandi.dto.ServiceCategoryResponse;
@@ -46,7 +47,7 @@ class CategoryServiceTest {
     @BeforeEach
     void setUp() {
         when(studioService.getStudioForOwner(OWNER_ID))
-            .thenReturn(new StudioResponse(STUDIO_ID, OWNER_ID, UUID.randomUUID(), "maria", "Maria", null, null, null, null, false));
+            .thenReturn(new StudioResponse(STUDIO_ID, OWNER_ID, UUID.randomUUID(), "maria", "Maria", null, null, null, null, false, StudioTheme.FREYA));
     }
 
     @Test

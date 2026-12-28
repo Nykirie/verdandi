@@ -4,6 +4,8 @@ import com.nykirie.verdandi.entity.base.AuditableEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Size;
 import lombok.AccessLevel;
@@ -54,11 +56,16 @@ public class Studio extends AuditableEntity {
     @Setter
     private boolean comesToClient;
 
+    @Setter
+    @Enumerated(EnumType.STRING)
+    private StudioTheme theme;
+
     public Studio(UUID ownerId, UUID professionId, String slug, String name) {
         this.slug = slug;
         this.ownerId = ownerId;
         this.name = name;
         this.professionId = professionId;
+        this.theme = StudioTheme.FREYA;
     }
 
 }

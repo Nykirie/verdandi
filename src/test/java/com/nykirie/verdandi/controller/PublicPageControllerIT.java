@@ -5,6 +5,7 @@ import com.nykirie.verdandi.controller.LoginHelper.LoggedInUser;
 import com.nykirie.verdandi.entity.OfferedService;
 import com.nykirie.verdandi.entity.ServiceCategory;
 import com.nykirie.verdandi.entity.Studio;
+import com.nykirie.verdandi.entity.StudioTheme;
 import com.nykirie.verdandi.repository.AppUserRepository;
 import com.nykirie.verdandi.repository.OfferedServiceRepository;
 import com.nykirie.verdandi.repository.ProfessionRepository;
@@ -200,6 +201,24 @@ class PublicPageControllerIT extends AbstractPostgresTest {
         mockMvc.perform(get("/maria-nogti"))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Shaping, cuticles and gel polish")));
+    }
+
+    @Test
+    void newStudio_getsTheFreyaTheme() throws Exception {
+        UUID studioId = saveStudio("maria-nogti", "Мария Ногти").getId();
+
+        assertThat(studioRepository.findById(studioId).orElseThrow().getTheme()).isEqualTo(StudioTheme.FREYA);
+    }
+
+    @Test
+    void studioPage_usesTheThemeOfTheStudio() throws Exception {
+        Studio studio = saveStudio("maria-nogti", "Мария Ногти");
+        studio.setTheme(StudioTheme.SAGA);
+        studioRepository.save(studio);
+
+        mockMvc.perform(get("/maria-nogti"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("data-theme=\"SAGA\"")));
     }
 
     private void saveInCategory(OfferedService service, ServiceCategory category) {
