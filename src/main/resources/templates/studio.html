@@ -17,8 +17,11 @@
       <span th:text="|${service.durationMin} min|"></span>
       <span th:text="${service.price}"></span>
     </li>
-
   </ul>
 </section>
+<a th:href="|tel:${studio.phone}|">Call me</a>
+<a th:href="|viber://chat?number=%2B${#strings.replace(studio.phone, '+', '')}|">Viber</a>
+<a th:href="|https://wa.me/${#strings.replace(studio.phone, '+', '')}|">WhatsApp</a>
+<a th:if="${studio.instagram}" th:href="|https://instagram.com/${#strings.replace(studio.instagram, '@', '')}|">Instagram</a>
 </body>
 </html>

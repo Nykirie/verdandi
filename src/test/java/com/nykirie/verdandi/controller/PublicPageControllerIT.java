@@ -129,6 +129,44 @@ class PublicPageControllerIT extends AbstractPostgresTest {
             .andExpect(content().string(not(containsString("Empty"))));
     }
 
+    @Test
+    void studioPage_linksToPhoneViberWhatsAppAndInstagram() throws Exception {
+        Studio studio = saveStudio("maria-nogti", "Мария Ногти");
+        studio.setPhone("+359888123456");
+        studio.setInstagram("maria.nails");
+        studioRepository.save(studio);
+
+        mockMvc.perform(get("/maria-nogti"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("href=\"tel:+359888123456\"")))
+            .andExpect(content().string(containsString("href=\"viber://chat?number=%2B359888123456\"")))
+            .andExpect(content().string(containsString("href=\"https://wa.me/359888123456\"")))
+            .andExpect(content().string(containsString("href=\"https://instagram.com/maria.nails\"")));
+    }
+
+    @Test
+    void studioPage_whenThereIsNoInstagram_hasNoInstagramLink() throws Exception {
+        Studio studio = saveStudio("maria-nogti", "Мария Ногти");
+        studio.setPhone("+359888123456");
+        studioRepository.save(studio);
+
+        mockMvc.perform(get("/maria-nogti"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(not(containsString("instagram.com"))));
+    }
+
+    @Test
+    void studioPage_whenInstagramWasTypedWithAt_linksToTheProfile() throws Exception {
+        Studio studio = saveStudio("maria-nogti", "Мария Ногти");
+        studio.setPhone("+359888123456");
+        studio.setInstagram("@maria.nails");
+        studioRepository.save(studio);
+
+        mockMvc.perform(get("/maria-nogti"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("href=\"https://instagram.com/maria.nails\"")));
+    }
+
     private void saveInCategory(OfferedService service, ServiceCategory category) {
         service.setCategoryId(category.getId());
         offeredServiceRepository.save(service);
