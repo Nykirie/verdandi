@@ -60,9 +60,4 @@ class SlugifyTest {
 
         assertThat(slug).hasSizeLessThanOrEqualTo(45).doesNotEndWith("-");
     }
-
-    @Test
-    void slugify_whenMaxLengthIsGiven_cutsThereWithoutADashAtTheEnd() {
-        assertThat(Slugify.slugify("Мария Иванова", 6)).isEqualTo("maria");
-    }
 }

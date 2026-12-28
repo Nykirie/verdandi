@@ -12,7 +12,6 @@ import {
 import type { UseFormRegisterReturn } from "react-hook-form";
 import type { Profession } from "../../api/professions";
 import { FieldError } from "../../components/FieldError";
-import { cardClass, tickClass } from "./choiceCard";
 
 const PROFESSION_ICONS: Record<string, LucideIcon> = {
     NAILS: Hand,
@@ -40,7 +39,7 @@ export function ProfessionPicker({
 }: Props) {
     return (
         <fieldset aria-describedby={error ? "professionId-error" : undefined}>
-            <legend className="mb-2 text-sm font-semibold">
+            <legend className="mb-2 required-mark text-sm font-semibold">
                 What do you do?
             </legend>
             {loading ? (
@@ -58,12 +57,13 @@ export function ProfessionPicker({
                                     type="radio"
                                     value={p.professionId}
                                     className="peer sr-only"
+                                    required
                                     {...field}
                                 />
-                                <span className={tickClass}>
+                                <span className="choice-tick">
                                     <Check size={10} aria-hidden />
                                 </span>
-                                <span className={cardClass}>
+                                <span className="choice-card">
                                     <Icon size={22} aria-hidden />
                                     {p.name}
                                 </span>

@@ -1,6 +1,16 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getJson, NotFoundError, post, put } from "./client";
-import { ContactsForm } from "./schemas";
+import { getJson, NotFoundError, post } from "./client";
+import { ContactsForm, type OnboardingForm, ServiceForm } from "./schemas";
+
+export type NewStudio = {
+    studioName: string;
+    professionId: string;
+    services: ServiceForm[];
+    contacts: ContactsForm;
+};
+export function createStudio(studio: NewStudio): Promise<Response> {
+    return post("/api/v1/studios", JSON.stringify(studio), "application/json");
+}
 
 export type Studio = {
     studioId: string;
@@ -25,27 +35,13 @@ export async function getStudio(): Promise<Studio | null> {
     }
 }
 
-export function createStudio(
-    studioName: string,
-    professionId: string,
-    personalName: boolean,
-): Promise<Response> {
-    return post(
-        "/api/v1/studios",
-        JSON.stringify({ studioName, professionId, personalName }),
-        "application/json",
-    );
+/** The address the name would get; 409 when it is not available. */
+export function findSlug({ studioName }: OnboardingForm): Promise<Response> {
+    const params = new URLSearchParams({ studioName });
+    return fetch(`/api/v1/studios/slug?${params}`);
 }
 
 export const studioQuery = queryOptions({
     queryKey: ["studio"],
     queryFn: getStudio,
 });
-
-export function updateContacts(contacts: ContactsForm): Promise<Response> {
-    return put(
-        "/api/v1/studios/contacts",
-        JSON.stringify(contacts),
-        "application/json",
-    );
-}

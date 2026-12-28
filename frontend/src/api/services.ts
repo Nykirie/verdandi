@@ -68,6 +68,10 @@ export type ServiceTemplate = {
     price: number;
 };
 
-export function getServiceTemplates(): Promise<ServiceTemplate[]> {
-    return getJson<ServiceTemplate[]>("/api/v1/service-templates");
+export function getServiceTemplates(
+    professionId: string,
+): Promise<ServiceTemplate[]> {
+    return getJson<ServiceTemplate[]>(
+        `/api/v1/service-templates?professionId=${professionId}`,
+    );
 }

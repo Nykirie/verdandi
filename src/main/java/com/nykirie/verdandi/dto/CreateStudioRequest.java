@@ -11,9 +11,8 @@ import java.util.UUID;
 public record CreateStudioRequest(
     @NotBlank @Size(max = 100) String studioName,
     @NotNull UUID professionId,
-    boolean personalName,
     @Size(max = 50) List<@Valid OfferServiceRequest> services,
-    @Valid UpdateStudioContactsRequest contacts) {
+    @NotNull @Valid UpdateStudioContactsRequest contacts) {
 
     public CreateStudioRequest {
         services = services == null ? List.of() : List.copyOf(services);

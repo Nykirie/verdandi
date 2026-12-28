@@ -26,7 +26,7 @@ public class OnboardingService {
 
     @Transactional
     public StudioResponse onboardStudio(UUID ownerId, CreateStudioRequest request) {
-        StudioResponse studio = studioService.createStudio(ownerId, request);
+        studioService.createStudio(ownerId, request);
 
         if (!request.services().isEmpty()) {
             String professionCode = professionService.getActiveProfessionById(request.professionId()).code();
@@ -39,10 +39,7 @@ public class OnboardingService {
                     s.name(), s.description(), category.id(), s.durationMin(), s.bufferMin(), s.price()));
             }
         }
-        if (request.contacts() != null) {
-            studio = studioService.addContactsToStudio(ownerId, request.contacts());
-        }
-        return studio;
+        return studioService.addContactsToStudio(ownerId, request.contacts());
     }
 
 }

@@ -40,8 +40,7 @@ public class OfferedServiceService {
     }
 
     @Transactional(readOnly = true)
-    public List<ServiceTemplateResponse> getTemplates(UUID ownerId) {
-        UUID professionId = studioService.getStudioForOwner(ownerId).professionId();
+    public List<ServiceTemplateResponse> getTemplates(UUID professionId) {
         return templateRepository.findAllByProfessionIdOrderBySortOrder(professionId).stream()
             .map(ServiceTemplateResponse::from)
             .toList();

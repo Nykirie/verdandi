@@ -52,7 +52,7 @@ class StudioServiceTest {
         when(slugGenerator.generateSlug(NAME)).thenReturn(SLUG);
         when(studioRepository.save(any(Studio.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        StudioResponse response = studioService.createStudio(OWNER_ID, new CreateStudioRequest(NAME, PROFESSION_ID, false, List.of(), null));
+        StudioResponse response = studioService.createStudio(OWNER_ID, new CreateStudioRequest(NAME, PROFESSION_ID, List.of(), null));
 
         ArgumentCaptor<Studio> saved = ArgumentCaptor.forClass(Studio.class);
         verify(studioRepository).save(saved.capture());
@@ -65,25 +65,11 @@ class StudioServiceTest {
     }
 
     @Test
-    void createStudio_whenNameIsPersonal_buildsTheSlugFromTheNameAndTheProfessionCode() {
-        givenActiveProfession();
-        when(slugGenerator.generatePersonalSlug("Мария Иванова", "NAILS")).thenReturn("maria-ivanova-nails");
-        when(studioRepository.save(any(Studio.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        StudioResponse response = studioService.createStudio(OWNER_ID,
-            new CreateStudioRequest("Мария Иванова", PROFESSION_ID, true, List.of(), null));
-
-        assertThat(response.slug()).isEqualTo("maria-ivanova-nails");
-        assertThat(response.studioName()).isEqualTo("Мария Иванова");
-        verify(slugGenerator, never()).generateSlug(any());
-    }
-
-    @Test
     void createStudio_whenOwnerAlreadyHasAStudio_throwsAndSavesNothing() {
         givenActiveProfession();
         when(studioRepository.existsByOwnerId(OWNER_ID)).thenReturn(true);
 
-        assertThatThrownBy(() -> studioService.createStudio(OWNER_ID, new CreateStudioRequest(NAME, PROFESSION_ID, false, List.of(), null)))
+        assertThatThrownBy(() -> studioService.createStudio(OWNER_ID, new CreateStudioRequest(NAME, PROFESSION_ID, List.of(), null)))
             .isInstanceOf(StudioLimitException.class);
 
         verify(studioRepository, never()).save(any());
@@ -94,7 +80,7 @@ class StudioServiceTest {
         when(professionService.getActiveProfessionById(PROFESSION_ID))
             .thenThrow(new InvalidProfessionException("not active"));
 
-        assertThatThrownBy(() -> studioService.createStudio(OWNER_ID, new CreateStudioRequest(NAME, PROFESSION_ID, false, List.of(), null)))
+        assertThatThrownBy(() -> studioService.createStudio(OWNER_ID, new CreateStudioRequest(NAME, PROFESSION_ID, List.of(), null)))
             .isInstanceOf(InvalidProfessionException.class);
 
         verify(studioRepository, never()).save(any());
@@ -105,7 +91,7 @@ class StudioServiceTest {
         givenActiveProfession();
         when(slugGenerator.generateSlug("Admin")).thenThrow(new SlugIsReservedException("reserved"));
 
-        assertThatThrownBy(() -> studioService.createStudio(OWNER_ID, new CreateStudioRequest("Admin", PROFESSION_ID, false, List.of(), null)))
+        assertThatThrownBy(() -> studioService.createStudio(OWNER_ID, new CreateStudioRequest("Admin", PROFESSION_ID, List.of(), null)))
             .isInstanceOf(SlugIsReservedException.class);
 
         verify(studioRepository, never()).save(any());

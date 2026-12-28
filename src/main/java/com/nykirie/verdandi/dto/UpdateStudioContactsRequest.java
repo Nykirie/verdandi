@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 public record UpdateStudioContactsRequest(
     @NotBlank @Size(max = 100) String specialistName,
     @Size(max = 30) String instagram,
-    @Size(max = 20) @ValidPhone String phone,
+    @NotBlank @Size(max = 20) @ValidPhone String phone,
     @Size(max = 200) String address,
     boolean comesToClient
 ) {

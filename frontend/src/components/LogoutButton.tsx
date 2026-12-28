@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { LogOut } from "lucide-react";
 import { logOut } from "../api/auth";
+import { clearDraft } from "../lib/onboardingDraft";
 
 export function LogoutButton({ className }: { className: string }) {
     const queryClient = useQueryClient();
@@ -12,6 +13,7 @@ export function LogoutButton({ className }: { className: string }) {
         if (response.ok) {
             // otherwise the next user would see the old "dashboard" from the cache
             queryClient.clear();
+            clearDraft();
             navigate("/login", { replace: true });
         }
     }

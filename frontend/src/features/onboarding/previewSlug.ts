@@ -9,15 +9,13 @@ const CYRILLIC: Record<string, string> = {
 
 // A rough preview of the address. The server builds the real slug
 // (reserved words, numbers for duplicates), so this is only a hint.
-export function previewSlug(name: string, suffix = ""): string {
+export function previewSlug(name: string): string {
     const latin = [...name.toLowerCase()]
         .map((char) => CYRILLIC[char] ?? char)
         .join("");
-    const base = latin
+    return latin
         .normalize("NFD")
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-+/, "")
         .replace(/-+$/, "");
-    if (!base) return "";
-    return suffix ? `${base}-${suffix}` : base;
 }

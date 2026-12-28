@@ -1,6 +1,8 @@
 package com.nykirie.verdandi.controller;
 
 import com.nykirie.verdandi.dto.CreateStudioRequest;
+import com.nykirie.verdandi.dto.SlugRequest;
+import com.nykirie.verdandi.dto.SlugResponse;
 import com.nykirie.verdandi.dto.StudioResponse;
 import com.nykirie.verdandi.dto.UpdateStudioContactsRequest;
 import com.nykirie.verdandi.security.AppUserPrincipal;
@@ -28,14 +30,20 @@ public class StudioController {
     private final StudioService service;
     private final OnboardingService onboardingService;
 
-    @Operation(summary = "Get my studio")
+    @Operation(summary = "Get a studio")
     @GetMapping
     public ResponseEntity<StudioResponse> getStudio(@AuthenticationPrincipal AppUserPrincipal principal) {
         StudioResponse responses = service.getStudioForOwner(principal.getId());
         return ResponseEntity.ok(responses);
     }
 
-    @Operation(summary = "Create my studio")
+    @Operation(summary = "See the address a name would get")
+    @GetMapping("/slug")
+    public ResponseEntity<SlugResponse> findSlug(@Valid SlugRequest slugRequest) {
+        return ResponseEntity.ok(service.findSlug(slugRequest));
+    }
+
+    @Operation(summary = "Create a studio")
     @PostMapping
     public ResponseEntity<StudioResponse> createStudio(@AuthenticationPrincipal AppUserPrincipal principal,
                                                        @Valid @RequestBody CreateStudioRequest createStudioRequest) {
@@ -43,7 +51,7 @@ public class StudioController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @Operation(summary = "Add contacts to my studio")
+    @Operation(summary = "Add contacts to a studio")
     @PutMapping("/contacts")
     public ResponseEntity<StudioResponse> addContactsToStudio(@AuthenticationPrincipal AppUserPrincipal principal,
                                                               @Valid @RequestBody UpdateStudioContactsRequest updateStudioContactsRequest) {
