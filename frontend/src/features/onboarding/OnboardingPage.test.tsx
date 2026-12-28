@@ -223,6 +223,28 @@ describe("OnboardingPage", () => {
         expect(screen.getByText("Step 2 of 4")).toBeTruthy();
     });
 
+    it("says at once when the Instagram name is too long", async () => {
+        const { user } = await goToContacts();
+        await user.type(input("Your name"), "Maria");
+        await user.type(input("Your phone"), "0888 123 456");
+        await user.type(input("Your Instagram"), "a".repeat(31));
+
+        await click(user, "button", "Next");
+
+        expect(await screen.findByText("At most 30 characters.")).toBeTruthy();
+    });
+
+    it("says at once when the address is too long", async () => {
+        const { user } = await goToWorkplace();
+        await user.click(screen.getByLabelText("At my address"));
+        await user.click(input("Your address"));
+        await user.paste("a".repeat(201));
+
+        await click(user, "button", "Next");
+
+        expect(await screen.findByText("At most 200 characters.")).toBeTruthy();
+    });
+
     it("keeps what was typed when going back and forth", async () => {
         const { user } = await goToServices();
         await user.clear(input(/Price/));
