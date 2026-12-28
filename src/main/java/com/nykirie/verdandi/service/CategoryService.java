@@ -33,6 +33,15 @@ public class CategoryService {
             .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<ServiceCategoryResponse> getVisibleCategoriesForStudio(UUID studioId) {
+        return repository.findAllByStudioIdOrderBySortOrder(studioId).stream()
+            .filter(ServiceCategory::isActive)
+            .map(ServiceCategoryResponse::from)
+            .toList();
+    }
+
+
     @Transactional
     public ServiceCategoryResponse addCategory(UUID ownerId, ServiceCategoryRequest request) {
         UUID studioId = getStudioIdByOwnerId(ownerId);

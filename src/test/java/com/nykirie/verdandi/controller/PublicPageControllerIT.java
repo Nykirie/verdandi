@@ -3,10 +3,12 @@ package com.nykirie.verdandi.controller;
 import com.nykirie.verdandi.AbstractPostgresTest;
 import com.nykirie.verdandi.controller.LoginHelper.LoggedInUser;
 import com.nykirie.verdandi.entity.OfferedService;
+import com.nykirie.verdandi.entity.ServiceCategory;
 import com.nykirie.verdandi.entity.Studio;
 import com.nykirie.verdandi.repository.AppUserRepository;
 import com.nykirie.verdandi.repository.OfferedServiceRepository;
 import com.nykirie.verdandi.repository.ProfessionRepository;
+import com.nykirie.verdandi.repository.ServiceCategoryRepository;
 import com.nykirie.verdandi.repository.StudioRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +27,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.stringContainsInOrder;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -42,6 +45,8 @@ class PublicPageControllerIT extends AbstractPostgresTest {
     @Autowired
     private OfferedServiceRepository offeredServiceRepository;
     @Autowired
+    private ServiceCategoryRepository categoryRepository;
+    @Autowired
     private AppUserRepository appUserRepository;
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -57,6 +62,7 @@ class PublicPageControllerIT extends AbstractPostgresTest {
     @AfterEach
     void cleanUp() {
         offeredServiceRepository.deleteAll();
+        categoryRepository.deleteAll();
         studioRepository.deleteAll();
         appUserRepository.deleteAll();
     }
@@ -103,6 +109,29 @@ class PublicPageControllerIT extends AbstractPostgresTest {
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Gel manicure")))
             .andExpect(content().string(not(containsString("Secret pedicure"))));
+    }
+
+    @Test
+    void studioPage_showsServicesUnderTheirCategoryAndHidesHiddenCategories() throws Exception {
+        UUID studioId = saveStudio("maria-nogti", "Мария Ногти").getId();
+        ServiceCategory nails = categoryRepository.save(new ServiceCategory(studioId, "Nails", 1));
+        ServiceCategory hair = new ServiceCategory(studioId, "Hair", 2);
+        hair.setActive(false);
+        categoryRepository.save(hair);
+        categoryRepository.save(new ServiceCategory(studioId, "Empty", 3));
+        saveInCategory(service(studioId, "Gel manicure", 1), nails);
+        saveInCategory(service(studioId, "Haircut", 2), hair);
+
+        mockMvc.perform(get("/maria-nogti"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(stringContainsInOrder("Nails", "Gel manicure")))
+            .andExpect(content().string(not(containsString("Haircut"))))
+            .andExpect(content().string(not(containsString("Empty"))));
+    }
+
+    private void saveInCategory(OfferedService service, ServiceCategory category) {
+        service.setCategoryId(category.getId());
+        offeredServiceRepository.save(service);
     }
 
     private static OfferedService service(UUID studioId, String name, int sortOrder) {

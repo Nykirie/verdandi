@@ -2,7 +2,7 @@ package com.nykirie.verdandi.controller;
 
 import com.nykirie.verdandi.dto.StudioResponse;
 import com.nykirie.verdandi.exception.StudioNotFoundException;
-import com.nykirie.verdandi.service.OfferedServiceService;
+import com.nykirie.verdandi.service.PublicPageService;
 import com.nykirie.verdandi.service.StudioService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -18,13 +18,13 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 public class PublicPageController {
 
     private final StudioService studioService;
-    private final OfferedServiceService offeredServiceService;
+    private final PublicPageService publicPageService;
 
     @GetMapping("/{slug:(?!app$)[a-z0-9-]+}")
     public String findStudioBySlug(Model model, @PathVariable String slug) {
         StudioResponse studioBySlug = studioService.findStudioBySlug(slug);
         model.addAttribute("studio", studioBySlug);
-        model.addAttribute("services", offeredServiceService.getAllServicesForStudio(studioBySlug.studioId()));
+        model.addAttribute("groupedServices", publicPageService.getServiceGroups(studioBySlug.studioId()));
         return "studio";
     }
 
