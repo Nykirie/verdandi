@@ -29,11 +29,18 @@ public class StudioService {
         return StudioResponse.from(studio);
     }
 
+    public StudioResponse findStudioBySlug(String slug) {
+        Studio studio = repository.findBySlug(slug)
+            .orElseThrow(StudioNotFoundException::new);
+        return StudioResponse.from(studio);
+    }
+
     /** The address a studio would get now. Nothing is reserved until the studio is created. */
     @Transactional(readOnly = true)
     public SlugResponse findSlug(SlugRequest request) {
         return new SlugResponse(slugGenerator.generateSlug(request.studioName()));
     }
+
 
     @Transactional
     public StudioResponse createStudio(UUID ownerId, CreateStudioRequest request) {

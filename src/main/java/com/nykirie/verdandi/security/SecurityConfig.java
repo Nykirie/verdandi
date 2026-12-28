@@ -29,6 +29,7 @@ public class SecurityConfig {
         return http
             .csrf(CsrfConfigurer::spa)
             .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/{slug}").permitAll()
                 .requestMatchers("/actuator/health").permitAll()
                 .requestMatchers("/app/**").permitAll()
                 .requestMatchers("/api/v1/auth/register").permitAll()

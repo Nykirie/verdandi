@@ -98,6 +98,24 @@ class StudioServiceTest {
     }
 
     @Test
+    void findStudioBySlug_returnsTheStudioWithThatSlug() {
+        Studio studio = new Studio(OWNER_ID, PROFESSION_ID, SLUG, NAME);
+        when(studioRepository.findBySlug(SLUG)).thenReturn(Optional.of(studio));
+
+        StudioResponse response = studioService.findStudioBySlug(SLUG);
+
+        assertThat(response.studioName()).isEqualTo(NAME);
+    }
+
+    @Test
+    void findStudioBySlug_whenNoStudioHasIt_throwsStudioNotFound() {
+        when(studioRepository.findBySlug(SLUG)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> studioService.findStudioBySlug(SLUG))
+            .isInstanceOf(StudioNotFoundException.class);
+    }
+
+    @Test
     void getStudioForOwner_returnsTheStudioOfTheOwner() {
         Studio studio = new Studio(OWNER_ID, PROFESSION_ID, SLUG, NAME);
         when(studioRepository.findByOwnerId(OWNER_ID)).thenReturn(Optional.of(studio));

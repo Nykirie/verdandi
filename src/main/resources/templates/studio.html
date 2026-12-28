@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="bg" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${studio.studioName}">Studio</title>
+</head>
+<body>
+<h1 th:text="${studio.studioName}">Studio name</h1>
+<p th:text="${studio.phone()}">Studio Phone</p>
+<p th:if="${studio.address}" th:text="${studio.address}">Studio Address</p>
+</body>
+</html>

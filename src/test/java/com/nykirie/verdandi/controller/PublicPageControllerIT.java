@@ -1,0 +1,94 @@
+package com.nykirie.verdandi.controller;
+
+import com.nykirie.verdandi.AbstractPostgresTest;
+import com.nykirie.verdandi.controller.LoginHelper.LoggedInUser;
+import com.nykirie.verdandi.entity.Studio;
+import com.nykirie.verdandi.repository.AppUserRepository;
+import com.nykirie.verdandi.repository.ProfessionRepository;
+import com.nykirie.verdandi.repository.StudioRepository;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+class PublicPageControllerIT extends AbstractPostgresTest {
+
+    @Autowired
+    private WebApplicationContext context;
+    @Autowired
+    private StudioRepository studioRepository;
+    @Autowired
+    private ProfessionRepository professionRepository;
+    @Autowired
+    private AppUserRepository appUserRepository;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        cleanUp();
+        mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+    }
+
+    @AfterEach
+    void cleanUp() {
+        studioRepository.deleteAll();
+        appUserRepository.deleteAll();
+    }
+
+    @Test
+    void studioPage_whenNotLoggedIn_showsTheStudioName() throws Exception {
+        saveStudio("maria-nogti", "Мария Ногти");
+
+        mockMvc.perform(get("/maria-nogti"))
+            .andExpect(status().isOk())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
+            .andExpect(content().string(containsString("Мария Ногти")));
+    }
+
+    @Test
+    void studioPage_escapesTheStudioName() throws Exception {
+        saveStudio("sneaky", "<script>alert(1)</script>");
+
+        mockMvc.perform(get("/sneaky"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("&lt;script&gt;")))
+            .andExpect(content().string(not(containsString("<script>alert"))));
+    }
+
+    @Test
+    void studioPage_whenTheSlugIsUnknown_returns404NotJson() throws Exception {
+        String contentType = mockMvc.perform(get("/nobody-here"))
+            .andExpect(status().isNotFound())
+            .andReturn().getResponse().getContentType();
+
+        // the page is for people: errors are pages, not ApiError
+        assertThat(String.valueOf(contentType)).doesNotContain("json");
+    }
+
+    private void saveStudio(String slug, String name) throws Exception {
+        LoggedInUser owner = new LoginHelper(mockMvc, appUserRepository, passwordEncoder)
+            .logInAsSpecialist(slug + "@example.com");
+        UUID professionId = professionRepository.findByCode("NAILS").orElseThrow().getId();
+        studioRepository.save(new Studio(owner.id(), professionId, slug, name));
+    }
+}
