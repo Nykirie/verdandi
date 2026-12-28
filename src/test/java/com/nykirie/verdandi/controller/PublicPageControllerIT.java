@@ -221,6 +221,18 @@ class PublicPageControllerIT extends AbstractPostgresTest {
             .andExpect(content().string(containsString("data-theme=\"SAGA\"")));
     }
 
+    @Test
+    void stylesheet_hasColoursForEveryTheme() throws Exception {
+        String css = mockMvc.perform(get("/app/page.css"))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
+
+        // the build may drop the quotes around the value
+        for (StudioTheme theme : StudioTheme.values()) {
+            assertThat(css).containsPattern("data-theme=\"?" + theme.name());
+        }
+    }
+
     private void saveInCategory(OfferedService service, ServiceCategory category) {
         service.setCategoryId(category.getId());
         offeredServiceRepository.save(service);
