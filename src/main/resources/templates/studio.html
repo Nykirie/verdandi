@@ -1,27 +1,44 @@
 <!DOCTYPE html>
-<html lang="bg" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/app/page.css">
   <title th:text="${studio.studioName}">Studio</title>
 </head>
 <body>
-<h1 th:text="${studio.studioName}">Studio name</h1>
-<p th:text="${studio.phone()}">Studio Phone</p>
-<p th:if="${studio.address}" th:text="${studio.address}">Studio Address</p>
-<section th:each="group : ${groupedServices}">
-  <h2 th:text="${group.name}"></h2>
-  <ul>
-    <li th:each="service : ${group.services}">
-      <span th:text="${service.name}"></span>
-      <span th:text="|${service.durationMin} min|"></span>
-      <span th:text="${service.price}"></span>
-    </li>
-  </ul>
-</section>
-<a th:href="|tel:${studio.phone}|">Call me</a>
-<a th:href="|viber://chat?number=%2B${#strings.replace(studio.phone, '+', '')}|">Viber</a>
-<a th:href="|https://wa.me/${#strings.replace(studio.phone, '+', '')}|">WhatsApp</a>
-<a th:if="${studio.instagram}" th:href="|https://instagram.com/${#strings.replace(studio.instagram, '@', '')}|">Instagram</a>
+<main class="mx-auto flex max-w-md flex-col gap-8 px-4 py-8">
+  <header class="flex flex-col gap-1 text-center">
+    <h1 class="text-2xl font-semibold wrap-break-word" th:text="${studio.studioName}">Studio name</h1>
+    <p th:if="${studio.address}" th:text="${studio.address}">Studio address</p>
+    <p th:if="${studio.phone}" th:text="${studio.phone}">Studio phone</p>
+  </header>
+
+  <nav class="flex flex-col gap-2" aria-label="Contact">
+    <a class="btn btn-primary rounded-full" th:if="${studio.phone}" th:href="|tel:${studio.phone}|">Call me</a>
+    <div class="flex gap-2">
+      <a class="btn btn-outline btn-primary flex-1 rounded-full" th:if="${studio.phone}"
+         th:href="|viber://chat?number=%2B${#strings.replace(studio.phone, '+', '')}|">Viber</a>
+      <a class="btn btn-outline btn-primary flex-1 rounded-full" th:if="${studio.phone}"
+         th:href="|https://wa.me/${#strings.replace(studio.phone, '+', '')}|">WhatsApp</a>
+      <a class="btn btn-outline btn-primary flex-1 rounded-full" th:if="${studio.instagram}"
+         th:href="|https://instagram.com/${#strings.replace(studio.instagram, '@', '')}|">Instagram</a>
+    </div>
+  </nav>
+
+  <section class="flex flex-col gap-2" th:each="group : ${groupedServices}">
+    <h2 class="text-lg font-semibold wrap-break-word" th:text="${group.name}">Category</h2>
+    <ul class="divide-y divide-base-300 rounded-2xl border border-base-300 bg-base-100">
+      <li class="flex items-center justify-between gap-4 p-4" th:each="service : ${group.services}">
+        <div class="min-w-0">
+          <p class="font-semibold wrap-break-word" th:text="${service.name}">Service</p>
+          <p class="text-sm" th:text="|${service.durationMin} min|">60 min</p>
+        </div>
+        <span class="shrink-0 font-semibold"
+              th:text="${service.price.signum() == 0} ? 'Free' : |€${#numbers.formatDecimal(service.price, 1, 'NONE', 2, 'POINT')}|">€25.00</span>
+      </li>
+    </ul>
+  </section>
+</main>
 </body>
 </html>
