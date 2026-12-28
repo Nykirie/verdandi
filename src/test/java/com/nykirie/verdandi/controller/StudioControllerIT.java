@@ -4,8 +4,11 @@ import com.nykirie.verdandi.AbstractPostgresTest;
 import com.nykirie.verdandi.controller.LoginHelper.LoggedInUser;
 import com.nykirie.verdandi.entity.Profession;
 import com.nykirie.verdandi.repository.AppUserRepository;
+import com.nykirie.verdandi.repository.OfferedServiceRepository;
 import com.nykirie.verdandi.repository.ProfessionRepository;
+import com.nykirie.verdandi.repository.ServiceCategoryRepository;
 import com.nykirie.verdandi.repository.StudioRepository;
+import com.nykirie.verdandi.service.OfferedServiceService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -20,6 +24,8 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -37,7 +43,19 @@ class StudioControllerIT extends AbstractPostgresTest {
         {"specialistName":"Мария Петрова","phone":"0888 123 456","address":"ул. Шипка 1, София",
          "comesToClient":true,"instagram":"maria.nails"}
         """;
+    private static final String SERVICES = """
+        [{"name":"Маникюр","durationMin":60,"bufferMin":0,"price":30},
+         {"name":"Педикюр","durationMin":90,"bufferMin":10,"price":45}]
+        """;
+    private static final String SERVICES_URL = "/api/v1/services";
+    private static final String CATEGORIES_URL = "/api/v1/service-categories";
 
+    @MockitoSpyBean
+    private OfferedServiceService offeredServiceService;
+    @Autowired
+    private OfferedServiceRepository offeredServiceRepository;
+    @Autowired
+    private ServiceCategoryRepository categoryRepository;
     @Autowired
     private WebApplicationContext context;
     @Autowired
@@ -64,6 +82,8 @@ class StudioControllerIT extends AbstractPostgresTest {
 
     @AfterEach
     void cleanUp() {
+        offeredServiceRepository.deleteAll();
+        categoryRepository.deleteAll();
         studioRepository.deleteAll();
         appUserRepository.deleteAll();
         if (profession != null) {
@@ -321,6 +341,85 @@ class StudioControllerIT extends AbstractPostgresTest {
         mockMvc.perform(put(CONTACTS_URL).session(ana.session())
                 .contentType(MediaType.APPLICATION_JSON).content(CONTACTS))
             .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void createStudio_withServicesAndContacts_savesEverythingAtOnce() throws Exception {
+        LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
+        Profession nails = professionRepository.findByCode("NAILS").orElseThrow();
+
+        createStudioWith(ana, nails.getId(), SERVICES, CONTACTS)
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.phone").value("+359888123456"));
+
+        mockMvc.perform(get(STUDIOS_URL).session(ana.session()))
+            .andExpect(jsonPath("$.specialistName").value("Мария Петрова"))
+            .andExpect(jsonPath("$.phone").value("+359888123456"));
+        mockMvc.perform(get(CATEGORIES_URL).session(ana.session()))
+            .andExpect(jsonPath("$[0].name").value("Nails"));
+        mockMvc.perform(get(SERVICES_URL).session(ana.session()))
+            .andExpect(jsonPath("$.length()").value(2))
+            .andExpect(jsonPath("$[0].name").value("Маникюр"))
+            .andExpect(jsonPath("$[0].categoryId").isNotEmpty())
+            .andExpect(jsonPath("$[1].name").value("Педикюр"));
+    }
+
+    @Test
+    void createStudio_withoutServices_addsNoCategory() throws Exception {
+        LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
+
+        createStudioWith(ana, profession.getId(), "[]", CONTACTS).andExpect(status().isCreated());
+
+        mockMvc.perform(get(CATEGORIES_URL).session(ana.session()))
+            .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void createStudio_whenTheContactPhoneIsInvalid_savesNothing() throws Exception {
+        LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
+        String contacts = "{\"specialistName\":\"Мария\",\"phone\":\"123\",\"comesToClient\":false}";
+
+        createStudioWith(ana, profession.getId(), SERVICES, contacts)
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.fieldErrors[0].field").value("contacts.phone"));
+
+        mockMvc.perform(get(STUDIOS_URL).session(ana.session()))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void createStudio_whenAServiceIsInvalid_savesNothing() throws Exception {
+        LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
+        String services = "[{\"name\":\" \",\"durationMin\":60,\"bufferMin\":0,\"price\":30}]";
+
+        createStudioWith(ana, profession.getId(), services, CONTACTS)
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.fieldErrors[0].field").value("services[0].name"));
+
+        mockMvc.perform(get(STUDIOS_URL).session(ana.session()))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void createStudio_whenSavingAServiceFails_keepsNoHalfMadeStudio() throws Exception {
+        LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
+        doThrow(new IllegalStateException("boom"))
+            .when(offeredServiceService).addNewService(any(), any());
+
+        createStudioWith(ana, profession.getId(), SERVICES, CONTACTS)
+            .andExpect(status().isInternalServerError());
+
+        mockMvc.perform(get(STUDIOS_URL).session(ana.session()))
+            .andExpect(status().isNotFound());
+    }
+
+    private ResultActions createStudioWith(LoggedInUser user, UUID professionId, String services, String contacts)
+        throws Exception {
+        String body = """
+            {"studioName":"Мария Ногти","professionId":"%s","personalName":false,"services":%s,"contacts":%s}
+            """.formatted(professionId, services, contacts);
+        return mockMvc.perform(post(STUDIOS_URL).session(user.session()).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private ResultActions updateContacts(LoggedInUser user, String body) throws Exception {

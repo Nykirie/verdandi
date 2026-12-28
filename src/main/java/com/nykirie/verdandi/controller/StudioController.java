@@ -4,6 +4,7 @@ import com.nykirie.verdandi.dto.CreateStudioRequest;
 import com.nykirie.verdandi.dto.StudioResponse;
 import com.nykirie.verdandi.dto.UpdateStudioContactsRequest;
 import com.nykirie.verdandi.security.AppUserPrincipal;
+import com.nykirie.verdandi.service.OnboardingService;
 import com.nykirie.verdandi.service.StudioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/studios")
 public class StudioController {
     private final StudioService service;
+    private final OnboardingService onboardingService;
 
     @Operation(summary = "Get my studio")
     @GetMapping
@@ -37,7 +39,7 @@ public class StudioController {
     @PostMapping
     public ResponseEntity<StudioResponse> createStudio(@AuthenticationPrincipal AppUserPrincipal principal,
                                                        @Valid @RequestBody CreateStudioRequest createStudioRequest) {
-        StudioResponse response = service.createStudio(principal.getId(), createStudioRequest);
+        StudioResponse response = onboardingService.onboardStudio(principal.getId(), createStudioRequest);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 

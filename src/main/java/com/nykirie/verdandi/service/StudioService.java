@@ -52,13 +52,13 @@ public class StudioService {
     public StudioResponse addContactsToStudio(UUID ownerId, UpdateStudioContactsRequest request) {
         Studio studio = repository.findByOwnerId(ownerId)
             .orElseThrow(StudioNotFoundException::new);
-        studio.setSpecialistName(request.specialistName());
-        studio.setAddress(request.address());
 
-        studio.setPhone(request.phone() == null ? null
-            : PhoneNumbers.toE164(request.phone()).orElseThrow());
+        studio.setSpecialistName(request.specialistName());
         studio.setInstagram(request.instagram());
         studio.setComesToClient(request.comesToClient());
+        studio.setAddress(request.address());
+        studio.setPhone(request.phone() == null ? null
+            : PhoneNumbers.toE164(request.phone()).orElseThrow());
 
         Studio updatedStudio = repository.save(studio);
         return StudioResponse.from(updatedStudio);

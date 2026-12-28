@@ -16,6 +16,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -51,7 +52,7 @@ class StudioServiceTest {
         when(slugGenerator.generateSlug(NAME)).thenReturn(SLUG);
         when(studioRepository.save(any(Studio.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        StudioResponse response = studioService.createStudio(OWNER_ID, new CreateStudioRequest(NAME, PROFESSION_ID, false));
+        StudioResponse response = studioService.createStudio(OWNER_ID, new CreateStudioRequest(NAME, PROFESSION_ID, false, List.of(), null));
 
         ArgumentCaptor<Studio> saved = ArgumentCaptor.forClass(Studio.class);
         verify(studioRepository).save(saved.capture());
@@ -70,7 +71,7 @@ class StudioServiceTest {
         when(studioRepository.save(any(Studio.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         StudioResponse response = studioService.createStudio(OWNER_ID,
-            new CreateStudioRequest("Мария Иванова", PROFESSION_ID, true));
+            new CreateStudioRequest("Мария Иванова", PROFESSION_ID, true, List.of(), null));
 
         assertThat(response.slug()).isEqualTo("maria-ivanova-nails");
         assertThat(response.studioName()).isEqualTo("Мария Иванова");
@@ -82,7 +83,7 @@ class StudioServiceTest {
         givenActiveProfession();
         when(studioRepository.existsByOwnerId(OWNER_ID)).thenReturn(true);
 
-        assertThatThrownBy(() -> studioService.createStudio(OWNER_ID, new CreateStudioRequest(NAME, PROFESSION_ID, false)))
+        assertThatThrownBy(() -> studioService.createStudio(OWNER_ID, new CreateStudioRequest(NAME, PROFESSION_ID, false, List.of(), null)))
             .isInstanceOf(StudioLimitException.class);
 
         verify(studioRepository, never()).save(any());
@@ -93,7 +94,7 @@ class StudioServiceTest {
         when(professionService.getActiveProfessionById(PROFESSION_ID))
             .thenThrow(new InvalidProfessionException("not active"));
 
-        assertThatThrownBy(() -> studioService.createStudio(OWNER_ID, new CreateStudioRequest(NAME, PROFESSION_ID, false)))
+        assertThatThrownBy(() -> studioService.createStudio(OWNER_ID, new CreateStudioRequest(NAME, PROFESSION_ID, false, List.of(), null)))
             .isInstanceOf(InvalidProfessionException.class);
 
         verify(studioRepository, never()).save(any());
@@ -104,7 +105,7 @@ class StudioServiceTest {
         givenActiveProfession();
         when(slugGenerator.generateSlug("Admin")).thenThrow(new SlugIsReservedException("reserved"));
 
-        assertThatThrownBy(() -> studioService.createStudio(OWNER_ID, new CreateStudioRequest("Admin", PROFESSION_ID, false)))
+        assertThatThrownBy(() -> studioService.createStudio(OWNER_ID, new CreateStudioRequest("Admin", PROFESSION_ID, false, List.of(), null)))
             .isInstanceOf(SlugIsReservedException.class);
 
         verify(studioRepository, never()).save(any());

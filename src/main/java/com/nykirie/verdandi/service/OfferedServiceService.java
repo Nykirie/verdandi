@@ -61,12 +61,14 @@ public class OfferedServiceService {
     public OfferedServiceResponse updateService(UUID ownerId, UUID serviceId, OfferServiceRequest request) {
         OfferedService service = repository.findByIdAndStudioId(serviceId, getStudioIdByOwnerId(ownerId))
             .orElseThrow(OfferedServiceNotFoundException::new);
+
         service.setName(request.name().strip());
         service.setCategoryId(getCategoryId(service.getStudioId(), request.categoryId()));
         service.setDescription(blankToNull(request.description()));
         service.setDurationMin(request.durationMin());
         service.setBufferMin(request.bufferMin());
         service.setPrice(request.price());
+
         return OfferedServiceResponse.from(service);
     }
 
