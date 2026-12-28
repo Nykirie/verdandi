@@ -28,7 +28,7 @@ describe("ContactsPage", () => {
         const { sent, user } = await openPage(() => 200);
 
         await user.type(screen.getByLabelText("Your phone"), "0888 123 456");
-        await user.type(screen.getByLabelText("Your instagram"), "maria.nails");
+        await user.type(screen.getByLabelText("Your Instagram"), "maria.nails");
         await user.click(screen.getByLabelText("At my address"));
         await user.type(
             screen.getByLabelText("Your address"),
@@ -96,7 +96,7 @@ describe("ContactsPage", () => {
             screen.getByLabelText<HTMLInputElement>(label).value;
         await screen.findByLabelText("Your name");
         expect(value("Your phone")).toBe("+359888123456");
-        expect(value("Your instagram")).toBe("maria.nails");
+        expect(value("Your Instagram")).toBe("maria.nails");
         expect(value("Your address")).toBe("Shipka 1, Sofia");
         expect(
             screen.getByLabelText<HTMLInputElement>(

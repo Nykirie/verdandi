@@ -110,7 +110,7 @@ function ContactsForm({ studio }: { studio: Studio }) {
                     <FieldError message={errors.phone?.message} />
 
                     <label className="block text-sm">
-                        <span className="mb-1 block">Your instagram</span>
+                        <span className="mb-1 block">Your Instagram</span>
                         <input
                             className="input w-full border-base-300"
                             {...register("instagram")}
