@@ -10,7 +10,7 @@ Calm, clean and elegant, without looking feminine or decorative. Minimal but not
 
 - **Components:** Tailwind and daisyUI. No second component library.
 - **Icons:** lucide, thin line, one size per context.
-- **Type:** Cormorant Garamond only for the brand name, Nunito for everything else, page titles included.
+- **Type:** Cormorant Garamond only for the brand name, Nunito for everything else, page titles included. The client-facing studio page is the exception: its headings use Cormorant Garamond and it has a warmer palette (`frontend/src/page.css`).
 - **Colour:** warm cream and beige surfaces, dark brown text, one brown accent (`primary`). Red and green only for errors, success and statuses.
 - **Surfaces:** subtle borders (`base-300`), soft shadows or none. Not every block needs a card.
 - **Radius:** one for cards, one for fields; pill shape only for buttons and chips.

@@ -190,6 +190,18 @@ class PublicPageControllerIT extends AbstractPostgresTest {
             .andExpect(content().string(stringContainsInOrder("€25.00", "Free")));
     }
 
+    @Test
+    void studioPage_showsTheServiceDescription() throws Exception {
+        UUID studioId = saveStudio("maria-nogti", "Мария Ногти").getId();
+        OfferedService manicure = service(studioId, "Gel manicure", 1);
+        manicure.setDescription("Shaping, cuticles and gel polish");
+        offeredServiceRepository.save(manicure);
+
+        mockMvc.perform(get("/maria-nogti"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Shaping, cuticles and gel polish")));
+    }
+
     private void saveInCategory(OfferedService service, ServiceCategory category) {
         service.setCategoryId(category.getId());
         offeredServiceRepository.save(service);
