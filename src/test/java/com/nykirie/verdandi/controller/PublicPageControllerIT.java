@@ -2,8 +2,10 @@ package com.nykirie.verdandi.controller;
 
 import com.nykirie.verdandi.AbstractPostgresTest;
 import com.nykirie.verdandi.controller.LoginHelper.LoggedInUser;
+import com.nykirie.verdandi.entity.OfferedService;
 import com.nykirie.verdandi.entity.Studio;
 import com.nykirie.verdandi.repository.AppUserRepository;
+import com.nykirie.verdandi.repository.OfferedServiceRepository;
 import com.nykirie.verdandi.repository.ProfessionRepository;
 import com.nykirie.verdandi.repository.StudioRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -17,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,6 +40,8 @@ class PublicPageControllerIT extends AbstractPostgresTest {
     @Autowired
     private ProfessionRepository professionRepository;
     @Autowired
+    private OfferedServiceRepository offeredServiceRepository;
+    @Autowired
     private AppUserRepository appUserRepository;
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -51,6 +56,7 @@ class PublicPageControllerIT extends AbstractPostgresTest {
 
     @AfterEach
     void cleanUp() {
+        offeredServiceRepository.deleteAll();
         studioRepository.deleteAll();
         appUserRepository.deleteAll();
     }
@@ -85,10 +91,28 @@ class PublicPageControllerIT extends AbstractPostgresTest {
         assertThat(String.valueOf(contentType)).doesNotContain("json");
     }
 
-    private void saveStudio(String slug, String name) throws Exception {
+    @Test
+    void studioPage_listsActiveServicesAndNotHiddenOnes() throws Exception {
+        UUID studioId = saveStudio("maria-nogti", "Мария Ногти").getId();
+        offeredServiceRepository.save(service(studioId, "Gel manicure", 1));
+        OfferedService hidden = service(studioId, "Secret pedicure", 2);
+        hidden.setActive(false);
+        offeredServiceRepository.save(hidden);
+
+        mockMvc.perform(get("/maria-nogti"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Gel manicure")))
+            .andExpect(content().string(not(containsString("Secret pedicure"))));
+    }
+
+    private static OfferedService service(UUID studioId, String name, int sortOrder) {
+        return new OfferedService(studioId, name, 60, 0, new BigDecimal("25.00"), sortOrder);
+    }
+
+    private Studio saveStudio(String slug, String name) throws Exception {
         LoggedInUser owner = new LoginHelper(mockMvc, appUserRepository, passwordEncoder)
             .logInAsSpecialist(slug + "@example.com");
         UUID professionId = professionRepository.findByCode("NAILS").orElseThrow().getId();
-        studioRepository.save(new Studio(owner.id(), professionId, slug, name));
+        return studioRepository.save(new Studio(owner.id(), professionId, slug, name));
     }
 }

@@ -9,5 +9,12 @@
 <h1 th:text="${studio.studioName}">Studio name</h1>
 <p th:text="${studio.phone()}">Studio Phone</p>
 <p th:if="${studio.address}" th:text="${studio.address}">Studio Address</p>
+<ul>
+  <li th:each="service : ${services}">
+    <span th:text="${service.name}"></span>
+    <span th:text="|${service.durationMin} min|"></span>
+    <span th:text="${service.price}"></span>
+  </li>
+</ul>
 </body>
 </html>

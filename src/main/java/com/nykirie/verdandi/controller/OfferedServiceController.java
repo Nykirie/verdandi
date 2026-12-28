@@ -1,13 +1,13 @@
 package com.nykirie.verdandi.controller;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import com.nykirie.verdandi.dto.OfferServiceRequest;
 import com.nykirie.verdandi.dto.OfferedServiceResponse;
 import com.nykirie.verdandi.dto.ReorderServicesRequest;
 import com.nykirie.verdandi.dto.VisibilityRequest;
 import com.nykirie.verdandi.security.AppUserPrincipal;
 import com.nykirie.verdandi.service.OfferedServiceService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -36,7 +36,7 @@ public class OfferedServiceController {
     @Operation(summary = "List the services")
     @GetMapping
     public ResponseEntity<List<OfferedServiceResponse>> getAllServices(@AuthenticationPrincipal AppUserPrincipal principal) {
-        List<OfferedServiceResponse> responses = offeredServiceService.getAllServices(principal.getId());
+        List<OfferedServiceResponse> responses = offeredServiceService.getAllServicesByOwner(principal.getId());
         return ResponseEntity.ok(responses);
     }
 
