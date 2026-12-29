@@ -26,8 +26,12 @@
     </div>
   </nav>
 
+  <p class="rounded-2xl border border-dashed border-base-300 px-4 py-8 text-center"
+     th:if="${groupedServices.isEmpty()}">Services are coming soon.</p>
+
   <section class="flex flex-col gap-2" th:each="group : ${groupedServices}">
-    <h2 class="heading-serif text-2xl wrap-break-word" th:text="${group.name}">Category</h2>
+    <h2 class="heading-serif text-2xl wrap-break-word" th:unless="${group.name.isEmpty()}"
+        th:text="${group.name}">Category</h2>
     <ul class="flex flex-col gap-2">
       <li class="flex items-center gap-3 rounded-2xl border border-base-300 bg-base-100 p-2 pr-4"
           th:each="service : ${group.services}">

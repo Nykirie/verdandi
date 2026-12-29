@@ -6,44 +6,44 @@ type ServiceExample = {
 
 const fallback: ServiceExample = {
     name: "e.g. Consultation",
-    category: "e.g. Consultations",
+    category: "Consultations",
     description: "e.g. what the client gets",
 };
 
 const examples: Record<string, ServiceExample> = {
     NAILS: {
         name: "e.g. Manicure with gel polish",
-        category: "e.g. Manicure",
+        category: "Manicure",
         description: "e.g. filing, cuticle care and gel polish",
     },
     HAIR: {
         name: "e.g. Haircut and blow-dry",
-        category: "e.g. Cuts",
+        category: "Cuts",
         description: "e.g. wash, cut and styling",
     },
     BARBER: {
         name: "e.g. Haircut and beard",
-        category: "e.g. Beard",
+        category: "Beard",
         description: "e.g. cut, beard shaping and hot towel",
     },
     BEAUTY: {
         name: "e.g. Facial cleansing",
-        category: "e.g. Face",
+        category: "Face",
         description: "e.g. cleansing, exfoliation and mask",
     },
     MASSAGE: {
         name: "e.g. Relaxing massage",
-        category: "e.g. Massage",
+        category: "Massage",
         description: "e.g. full-body massage with warm oil",
     },
     FITNESS: {
         name: "e.g. Personal training",
-        category: "e.g. One to one",
+        category: "One to one",
         description: "e.g. warm-up, strength exercises and stretching",
     },
 };
 
-/** Placeholder texts that sound like the specialist's own work. */
+/** Example texts that sound like the specialist's own work; the category can also be taken as is. */
 export function serviceExample(professionCode?: string): ServiceExample {
     return examples[professionCode ?? ""] ?? fallback;
 }

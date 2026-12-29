@@ -3,6 +3,9 @@ import type { OfferedService } from "../../api/services";
 
 export type Group = { category: Category | null; items: OfferedService[] };
 
+/** What the services without a category are called, as on the public page. */
+export const NO_CATEGORY = "Other";
+
 /** Services by category; the ones without a category come last. */
 export function groupServices(
     categories: Category[],

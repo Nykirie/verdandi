@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ExternalLink } from "lucide-react";
-import { useState } from "react";
 import { changeTheme, studioQuery, studioThemes } from "../api/studios";
 import { LogoutButton } from "../components/LogoutButton";
+import { StudioPreview } from "../components/StudioPreview";
 
 const themeNames = {
     FREYA: "Freya",
@@ -15,7 +15,6 @@ const themeNames = {
 export function SettingsPage() {
     const queryClient = useQueryClient();
     const { data: studio } = useQuery(studioQuery);
-    const [previewing, setPreviewing] = useState(true);
     const theme = useMutation({
         mutationFn: changeTheme,
         onSuccess: () =>
@@ -38,7 +37,7 @@ export function SettingsPage() {
                             href={`/${studio.slug}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="btn rounded-full border-base-300 btn-ghost btn-sm"
+                            className="btn rounded-full border-base-300 btn-ghost btn-sm lg:hidden"
                         >
                             View page
                             <ExternalLink size={16} aria-hidden="true" />
@@ -91,33 +90,7 @@ export function SettingsPage() {
                 )}
                 <LogoutButton className="mt-auto w-full rounded-full border-base-300 bg-base-100 md:hidden" />
             </div>
-            {studio && (
-                <aside className="sticky top-8 w-64 shrink-0 max-lg:hidden xl:w-72">
-                    {/* the button sits on top of what it opens, as in Services */}
-                    <button
-                        type="button"
-                        className="btn h-10 w-full rounded-full border-base-300 btn-ghost sm:h-9"
-                        aria-expanded={previewing}
-                        onClick={() => setPreviewing(!previewing)}
-                    >
-                        {previewing ? "Hide preview" : "Preview your page"}
-                    </button>
-                    {previewing && (
-                        <div className="relative mt-4 h-[max(20rem,calc(100dvh-13rem))] overflow-hidden rounded-[2rem] border-4 border-base-300 bg-base-100 shadow-md">
-                            {/* the real page at a phone's width, scaled down to fit;
-                        loaded again once another theme is saved */}
-                            <iframe
-                                key={studio.theme}
-                                src={`/${studio.slug}`}
-                                title="Preview of your page"
-                                // styles only: the page needs no scripts or forms here
-                                sandbox="allow-same-origin"
-                                className="absolute top-0 left-0 h-[150%] w-[150%] origin-top-left scale-[calc(2/3)]"
-                            />
-                        </div>
-                    )}
-                </aside>
-            )}
+            {studio && <StudioPreview studio={studio} version={studio.theme} />}
         </main>
     );
 }

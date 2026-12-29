@@ -69,11 +69,17 @@ describe("SettingsPage", () => {
         expect(screen.getByTitle("Preview of your page")).toBeTruthy();
     });
 
-    it("links to the public page", async () => {
+    it("links to the public page, also under the preview", async () => {
         openSettings();
 
-        const link = await screen.findByRole("link", { name: "View page" });
-
-        expect(link.getAttribute("href")).toBe("/maria-nails");
+        expect(
+            await screen.findByRole("button", { name: "Copy link" }),
+        ).toBeTruthy();
+        // one for small screens and one under the preview
+        const links = screen.getAllByRole("link", { name: "View page" });
+        expect(links.map((link) => link.getAttribute("href"))).toEqual([
+            "/maria-nails",
+            "/maria-nails",
+        ]);
     });
 });
