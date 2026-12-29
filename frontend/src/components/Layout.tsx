@@ -12,10 +12,10 @@ import { Dashboard } from "../api/dashboard";
 
 // on a phone a bar at the bottom; from md up a pale lavender side menu whose current item opens into the page
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `btn btn-ghost h-auto flex-col gap-0.5 py-1 text-xs shadow-none md:relative md:min-h-10 md:flex-row md:justify-start md:gap-2.5 md:rounded-full md:border-0 md:py-2 md:text-sm ${
+    `btn btn-ghost h-auto flex-col gap-0.5 py-1 text-xs text-(--menu-ink) shadow-none md:relative md:min-h-10 md:flex-row md:justify-start md:gap-2.5 md:rounded-full md:border-0 md:py-2 md:text-sm ${
         isActive
-            ? "bg-primary/10 text-primary hover:bg-primary/15 md:bg-transparent md:text-(--menu-ink) md:hover:bg-transparent md:*:[svg]:-m-1.5 md:*:[svg]:size-7.5 md:*:[svg]:rounded-full md:*:[svg]:bg-primary md:*:[svg]:p-1.5 md:*:[svg]:text-primary-content"
-            : "md:mr-2 md:text-(--menu-ink) md:menu-hover"
+            ? "bg-(--bg) hover:bg-(--bg) md:bg-transparent md:hover:bg-transparent md:*:[svg]:-m-1.5 md:*:[svg]:size-7.5 md:*:[svg]:rounded-full md:*:[svg]:bg-primary md:*:[svg]:p-1.5 md:*:[svg]:text-primary-content"
+            : "md:mr-2 md:menu-hover"
     }`;
 
 /** Puts the light tab behind the current item; CSS slides it there from the previous one. */
@@ -53,7 +53,7 @@ export function Layout() {
         <div className="flex min-h-screen flex-col md:flex-row md:bg-(--menu)">
             <nav
                 ref={menu}
-                className="order-last flex justify-around border-t border-base-300 p-1 md:sticky md:top-0 md:order-first md:h-screen md:w-40 md:flex-col md:justify-start md:gap-1 md:border-t-0 md:py-4 md:pr-0 md:pl-2"
+                className="order-last flex justify-around bg-(--menu) p-1 md:sticky md:top-0 md:order-first md:h-screen md:w-40 md:flex-col md:justify-start md:gap-1 md:bg-transparent md:py-4 md:pr-0 md:pl-2"
             >
                 <span
                     ref={tab}

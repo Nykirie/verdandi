@@ -1,13 +1,13 @@
 /* one block per StudioTheme; the text on a button has the colour of the page */
 [data-theme="FREYA"] {
-  --color-base-100: #fdf9f7;
-  --color-base-200: #f4e7e0;
-  --color-base-300: #ead9d0;
-  --color-base-content: #33231f;
-  --color-primary: #3d2a25;
-  --color-primary-content: #f9f2ee;
-  --bg: #f9f2ee;
-  --text: #33231f;
+  --color-base-100: #ffffff;
+  --color-base-200: #e8e8f1;
+  --color-base-300: #d9d9e6;
+  --color-base-content: #26283f;
+  --color-primary: #45487a;
+  --color-primary-content: #f8f8fc;
+  --bg: #f8f8fc;
+  --text: #26283f;
 }
 
 [data-theme="SAGA"] {
