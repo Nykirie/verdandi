@@ -49,6 +49,30 @@ describe("ServiceEditor", () => {
         });
     });
 
+    it("takes 0 for a price that was not typed", async () => {
+        const { save, user } = openForm();
+        const price = screen.getByLabelText("Price");
+        expect(price).toHaveProperty("value", "0");
+
+        await user.type(screen.getByLabelText("Name"), "Consultation");
+        await user.type(screen.getByLabelText("Minutes"), "30");
+        await user.clear(price);
+        await user.tab();
+
+        expect(price).toHaveProperty("value", "0");
+        await user.click(button("Add"));
+        expect(save.mock.calls[0][0].price).toBe(0);
+    });
+
+    it("replaces the 0 with the price that is typed", async () => {
+        const { user } = openForm();
+
+        await user.click(screen.getByLabelText("Price"));
+        await user.keyboard("25");
+
+        expect(screen.getByLabelText("Price")).toHaveProperty("value", "25");
+    });
+
     it("keeps what was typed when more options are opened", async () => {
         const { save, user } = openForm();
 
@@ -69,12 +93,46 @@ describe("ServiceEditor", () => {
         });
     });
 
-    it("takes another duration when none of the buttons fits", async () => {
-        const { save, user } = openForm({ name: "Manicure", price: 25 });
-        expect(field("Minutes")).toBeNull();
+    it("takes another duration in place of the last button", async () => {
+        const { save, user } = openForm();
+        await user.click(button("More options"));
+        await user.type(screen.getByLabelText("Name"), "Manicure");
+        await user.type(screen.getByLabelText("Price"), "25");
 
         await user.click(button("Other duration"));
         await user.type(screen.getByLabelText("Minutes"), "75");
+
+        expect(
+            screen
+                .getByRole("group", { name: "Duration" })
+                .contains(screen.getByLabelText("Minutes")),
+        ).toBe(true);
+        await user.click(button("Add"));
+        expect(save.mock.calls[0][0].durationMin).toBe(75);
+    });
+
+    it("brings the last button back when a usual duration is picked", async () => {
+        const { user } = openForm();
+        await user.click(button("More options"));
+        await user.click(button("Other duration"));
+
+        await user.click(button("60 min"));
+
+        expect(field("Minutes")).toBeNull();
+        expect(button("Other duration")).toBeTruthy();
+    });
+
+    it("shows only the duration of an existing service", async () => {
+        const { save, user } = openForm({
+            name: "Manicure",
+            durationMin: 60,
+            price: 25,
+        });
+        expect(screen.queryByRole("group", { name: "Duration" })).toBeNull();
+        expect(field(/Duration/)).toHaveProperty("value", "60");
+
+        await user.clear(screen.getByLabelText(/Duration/));
+        await user.type(screen.getByLabelText(/Duration/), "75");
         await user.click(button("Save"));
 
         expect(save.mock.calls[0][0].durationMin).toBe(75);
@@ -89,7 +147,7 @@ describe("ServiceEditor", () => {
             description: "Filing and polish",
         });
 
-        expect(field("Minutes")).toHaveProperty("value", "75");
+        expect(field(/Duration/)).toHaveProperty("value", "75");
         expect(field("Break after")).toHaveProperty("value", "10");
         expect(field(/What's included/)).toHaveProperty(
             "value",
@@ -169,25 +227,39 @@ describe("ServiceEditor", () => {
         await user.click(button("60 min"));
         await user.type(screen.getByLabelText("Price"), "25");
 
-        expect(screen.queryByRole("group", { name: "Category" })).toBeNull();
+        expect(screen.queryByRole("combobox", { name: "Category" })).toBeNull();
         await user.click(button("Add"));
 
         expect(save.mock.calls[0][0].categoryId).toBe("hands");
     });
 
-    it("lets an existing service leave the only category", async () => {
-        openForm({ name: "Manicure", categoryId: "hands" }, [hands]);
+    it("moves an existing service to Other", async () => {
+        const { save, user } = openForm(
+            {
+                name: "Manicure",
+                durationMin: 60,
+                price: 25,
+                categoryId: "hands",
+            },
+            [hands],
+        );
+        const select = await screen.findByRole("combobox", {
+            name: "Category",
+        });
+        expect(select).toHaveProperty("value", "hands");
 
-        expect(
-            await screen.findByRole("group", { name: "Category" }),
-        ).toBeTruthy();
+        await user.selectOptions(select, "Other");
+        await user.click(button("Save"));
+
+        expect(save.mock.calls[0][0].categoryId).toBeNull();
     });
 
-    it("offers the categories when there is a choice", async () => {
-        openForm({ name: "Manicure", categoryId: "hands" });
+    it("has the category of an existing service picked", async () => {
+        openForm({ name: "Manicure", categoryId: "feet" });
 
-        expect(
-            await screen.findByRole("group", { name: "Category" }),
-        ).toBeTruthy();
+        // the categories arrive after the form is already there
+        const option = await screen.findByRole("option", { name: "Feet" });
+
+        expect(option).toHaveProperty("selected", true);
     });
 });

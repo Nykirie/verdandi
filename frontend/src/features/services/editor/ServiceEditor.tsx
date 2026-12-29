@@ -11,6 +11,7 @@ import { studioQuery } from "../../../api/studios";
 import { serviceExample } from "./serviceExamples";
 import { FieldError } from "../../../components/FieldError";
 import { expectOk, useServerAction } from "../../../lib/useServerAction";
+import { NO_CATEGORY } from "../serviceList";
 
 const usualDurations = [30, 45, 60, 90];
 
@@ -18,6 +19,11 @@ const usualDurations = [30, 45, 60, 90];
 function toMinutes(value: string) {
     const minutes = Number(value);
     return value === "" || Number.isNaN(minutes) ? undefined : minutes;
+}
+
+// an empty price means the service is free
+function toPrice(value: unknown) {
+    return Number(value || 0);
 }
 
 const boxClass =
@@ -28,9 +34,6 @@ const optionalClass = "font-normal opacity-70";
 const segmentClass = (chosen: boolean) =>
     `btn h-9 min-h-0 flex-1 border-0 px-0 shadow-none sm:h-8 ${chosen ? "bg-base-100 font-semibold" : "bg-transparent font-normal"}`;
 const linkClass = "btn h-auto min-h-0 p-0 text-primary btn-link no-underline";
-// white until picked, then filled
-const chipClass = (chosen: boolean) =>
-    `btn h-7 rounded-full text-xs shadow-none btn-sm sm:text-sm ${chosen ? "btn-primary" : "border-base-300 bg-base-100 font-normal"}`;
 
 type Props = {
     title: string;
@@ -62,8 +65,8 @@ export function ServiceEditor({
         formState: { errors, isSubmitting },
     } = useForm<ServiceForm>({
         resolver: zodResolver(serviceSchema),
-        // no break unless one is set, also when only the category is given
-        defaultValues: { bufferMin: 0, ...defaultValues },
+        // free and without a break unless set, also when only the category is given
+        defaultValues: { bufferMin: 0, price: 0, ...defaultValues },
     });
 
     const current = useWatch({ control });
@@ -90,11 +93,13 @@ export function ServiceEditor({
     const showBreak = asked.break || !!current.bufferMin || !!errors.bufferMin;
     const showDescription =
         asked.description || !!current.description || !!errors.description;
+    // the usual durations help with a new service; an existing one shows its own
+    const [isNew] = useState(() => !defaultValues?.name);
     // added from a category, so there is nothing to ask; editing can move it
-    const fromCategory = !defaultValues?.name && !!defaultValues?.categoryId;
+    const fromCategory = isNew && !!defaultValues?.categoryId;
 
     // a new service is one line; an existing one opens with all it has
-    const [quick, setQuick] = useState(() => !defaultValues?.name);
+    const [quick, setQuick] = useState(isNew);
 
     // closes an optional field and clears what was in it
     const removeButton = (
@@ -151,8 +156,20 @@ export function ServiceEditor({
                     name,
                     name === "durationMin"
                         ? { setValueAs: toMinutes }
-                        : { valueAsNumber: true },
+                        : name === "price"
+                          ? {
+                                setValueAs: toPrice,
+                                // left empty it shows what will be saved
+                                onBlur: (event) => {
+                                    event.target.value ||= "0";
+                                },
+                            }
+                          : { valueAsNumber: true },
                 )}
+                // so that typing replaces the 0
+                onFocus={(event) => {
+                    if (event.target.value === "0") event.target.select();
+                }}
             />
             <span className="opacity-60">{unit}</span>
         </div>
@@ -276,62 +293,89 @@ export function ServiceEditor({
             </div>
 
             <div className="flex flex-wrap items-start gap-4">
-                <div className="min-w-56 flex-1">
-                    <p className={labelClass}>
-                        Duration <span className={optionalClass}>(min)</span>
-                    </p>
-                    <div
-                        className="flex rounded-field bg-base-200 p-0.5"
-                        role="group"
-                        aria-label="Duration"
-                    >
-                        {usualDurations.map((minutes) => {
-                            const chosen =
-                                !otherDuration && duration === minutes;
-                            return (
-                                <button
-                                    key={minutes}
-                                    type="button"
-                                    className={segmentClass(chosen)}
-                                    aria-label={`${minutes} min`}
-                                    aria-pressed={chosen}
-                                    onClick={() => {
-                                        setAsked((was) => ({
-                                            ...was,
-                                            duration: false,
-                                        }));
-                                        setValue("durationMin", minutes, {
-                                            shouldValidate: true,
-                                        });
-                                    }}
-                                >
-                                    {minutes}
-                                </button>
-                            );
-                        })}
-                        <button
-                            type="button"
-                            className={segmentClass(otherDuration)}
-                            aria-label="Other duration"
-                            aria-pressed={otherDuration}
-                            onClick={() => ask("duration")}
+                {isNew ? (
+                    <div className="min-w-56 flex-1">
+                        <p className={labelClass}>
+                            Duration{" "}
+                            <span className={optionalClass}>(min)</span>
+                        </p>
+                        <div
+                            className="flex rounded-field bg-base-200 p-0.5"
+                            role="group"
+                            aria-label="Duration"
                         >
-                            …
-                        </button>
-                    </div>
-                    {otherDuration && (
-                        <div className="mt-2">
-                            <label
-                                htmlFor={`${id}-durationMin`}
-                                className="sr-only"
-                            >
-                                Minutes
-                            </label>
-                            {numberInput("durationMin", "min", asked.duration)}
+                            {usualDurations.map((minutes) => {
+                                const chosen =
+                                    !otherDuration && duration === minutes;
+                                return (
+                                    <button
+                                        key={minutes}
+                                        type="button"
+                                        className={segmentClass(chosen)}
+                                        aria-label={`${minutes} min`}
+                                        aria-pressed={chosen}
+                                        onClick={() => {
+                                            setAsked((was) => ({
+                                                ...was,
+                                                duration: false,
+                                            }));
+                                            setValue("durationMin", minutes, {
+                                                shouldValidate: true,
+                                            });
+                                        }}
+                                    >
+                                        {minutes}
+                                    </button>
+                                );
+                            })}
+                            {/* another duration is typed where its button was */}
+                            {otherDuration ? (
+                                <div className="flex h-9 min-w-0 flex-[1.6] items-center gap-1 rounded-field bg-base-100 px-2 text-sm font-semibold focus-within:outline-2 focus-within:outline-primary sm:h-8">
+                                    <label
+                                        htmlFor={`${id}-durationMin`}
+                                        className="sr-only"
+                                    >
+                                        Minutes
+                                    </label>
+                                    <input
+                                        type="number"
+                                        inputMode="numeric"
+                                        className="w-full min-w-0 no-spinner bg-transparent text-right outline-none"
+                                        autoFocus={asked.duration}
+                                        {...describe("durationMin")}
+                                        {...register("durationMin", {
+                                            setValueAs: toMinutes,
+                                        })}
+                                    />
+                                    <span className="font-normal opacity-60">
+                                        min
+                                    </span>
+                                </div>
+                            ) : (
+                                <button
+                                    type="button"
+                                    className={`${segmentClass(false)} flex-[1.6]`}
+                                    aria-label="Other duration"
+                                    onClick={() => ask("duration")}
+                                >
+                                    …
+                                </button>
+                            )}
                         </div>
-                    )}
-                    {errorUnder("durationMin")}
-                </div>
+                        {errorUnder("durationMin")}
+                    </div>
+                ) : (
+                    <div className="w-32">
+                        <label
+                            htmlFor={`${id}-durationMin`}
+                            className={labelClass}
+                        >
+                            Duration
+                        </label>
+                        {numberInput("durationMin", "min")}
+                        {errorUnder("durationMin")}
+                    </div>
+                )}
 
                 <div className="w-32">
                     <label htmlFor={`${id}-price`} className={labelClass}>
@@ -344,36 +388,25 @@ export function ServiceEditor({
 
             {categories.length > 0 && !fromCategory && (
                 <div>
-                    <p className={labelClass}>
-                        Category{" "}
-                        <span className={optionalClass}>(optional)</span>
-                    </p>
-                    <div
-                        className="flex flex-wrap gap-1"
-                        role="group"
-                        aria-label="Category"
+                    <label htmlFor={`${id}-category`} className={labelClass}>
+                        Category
+                    </label>
+                    {/* a list, which stays one line however many categories there are */}
+                    <select
+                        id={`${id}-category`}
+                        className="select w-full border-base-300"
+                        value={current.categoryId ?? ""}
+                        onChange={(event) =>
+                            setValue("categoryId", event.target.value || null)
+                        }
                     >
-                        {categories.map((category) => {
-                            const chosen = current.categoryId === category.id;
-                            return (
-                                <button
-                                    key={category.id}
-                                    type="button"
-                                    className={chipClass(chosen)}
-                                    aria-pressed={chosen}
-                                    // a second tap takes the service out of the category
-                                    onClick={() =>
-                                        setValue(
-                                            "categoryId",
-                                            chosen ? null : category.id,
-                                        )
-                                    }
-                                >
-                                    {category.name}
-                                </button>
-                            );
-                        })}
-                    </div>
+                        {categories.map((category) => (
+                            <option key={category.id} value={category.id}>
+                                {category.name}
+                            </option>
+                        ))}
+                        <option value="">{NO_CATEGORY}</option>
+                    </select>
                 </div>
             )}
 
