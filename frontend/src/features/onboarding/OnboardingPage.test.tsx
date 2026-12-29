@@ -83,9 +83,24 @@ async function goToWorkplace(answer?: Answer) {
 async function goToServices(answer?: Answer) {
     const page = await goToWorkplace(answer);
     await click(page.user, "button", "Skip for now");
-    await screen.findByRole("checkbox", { name: "Pedicure" });
+    await screen.findByText("Step 4 of 4");
     return page;
 }
+
+async function addReady(user: User) {
+    await click(user, "button", "Start with examples");
+}
+
+async function goToReadyServices(answer?: Answer) {
+    const page = await goToServices(answer);
+    await addReady(page.user);
+    return page;
+}
+
+const names = () =>
+    screen
+        .queryAllByLabelText<HTMLInputElement>("Service name")
+        .map((name) => name.value);
 
 const contacts = {
     specialistName: "Maria M",
@@ -178,7 +193,7 @@ describe("OnboardingPage", () => {
         await user.click(screen.getByLabelText("At my address"));
         await user.type(screen.getByLabelText("Your address"), "Shipka 1");
         await click(user, "button", "Next");
-        await screen.findByRole("checkbox", { name: "Pedicure" });
+        await addReady(user);
         await user.clear(input(/Price/));
         await user.type(input(/Price/), "35");
 
@@ -193,9 +208,9 @@ describe("OnboardingPage", () => {
         );
     });
 
-    it("leaves out unticked services", async () => {
+    it("starts with no services and creates the studio like that", async () => {
         const { sent, user } = await goToServices();
-        await user.click(screen.getByRole("checkbox", { name: "Pedicure" }));
+        expect(names()).toEqual([]);
 
         await click(user, "button", "Create studio");
 
@@ -203,13 +218,49 @@ describe("OnboardingPage", () => {
         expect(sent[0].body).toEqual(created([]));
     });
 
-    it("creates the studio without services when they are skipped", async () => {
-        const { sent, user } = await goToServices();
+    it("adds the ready-made services only once", async () => {
+        await goToReadyServices();
 
-        await click(user, "button", "Skip for now");
+        expect(names()).toEqual(["Pedicure"]);
+        expect(
+            screen.queryByRole("button", { name: "Start with examples" }),
+        ).toBeNull();
+    });
+
+    it("sends the new name of a ready-made service", async () => {
+        const { sent, user } = await goToReadyServices();
+        await user.clear(input("Service name"));
+        await user.type(input("Service name"), "Spa pedicure");
+
+        await click(user, "button", "Create studio");
+
+        await screen.findByText("Went to /");
+        expect(sent[0].body).toEqual(
+            created([{ ...pedicure, name: "Spa pedicure" }]),
+        );
+    });
+
+    it("leaves out a removed service", async () => {
+        const { sent, user } = await goToReadyServices();
+        await click(user, "button", "Remove");
+
+        await click(user, "button", "Create studio");
 
         await screen.findByText("Went to /");
         expect(sent[0].body).toEqual(created([]));
+    });
+
+    it("gives an own service a price of 0", async () => {
+        const { sent, user } = await goToServices();
+        await click(user, "button", "+ Add a service");
+        await user.type(input("Service name"), "Gel");
+
+        await click(user, "button", "Create studio");
+
+        await screen.findByText("Went to /");
+        expect(sent[0].body).toEqual(
+            created([{ name: "Gel", durationMin: 60, bufferMin: 0, price: 0 }]),
+        );
     });
 
     it("does not let the contacts be skipped", async () => {
@@ -246,7 +297,7 @@ describe("OnboardingPage", () => {
     });
 
     it("keeps what was typed when going back and forth", async () => {
-        const { user } = await goToServices();
+        const { user } = await goToReadyServices();
         await user.clear(input(/Price/));
         await user.type(input(/Price/), "35");
 
@@ -266,7 +317,7 @@ describe("OnboardingPage", () => {
 
     it("says why it cannot go on with a service without a name", async () => {
         const { user } = await goToServices();
-        await click(user, "button", "+ Add more");
+        await click(user, "button", "+ Add a service");
 
         await click(user, "button", "Create studio");
 
@@ -275,8 +326,8 @@ describe("OnboardingPage", () => {
 
     it("links each error on the services step to its field", async () => {
         const { user } = await goToServices();
-        await click(user, "button", "+ Add more");
-        const duration = screen.getAllByLabelText(/Duration/)[1];
+        await click(user, "button", "+ Add a service");
+        const duration = screen.getByLabelText(/Duration/);
         await user.clear(duration);
 
         await click(user, "button", "Create studio");
@@ -305,7 +356,7 @@ describe("OnboardingPage", () => {
         await click(user, "button", "Next");
         await click(user, "button", "Skip for now");
 
-        await click(user, "button", "+ Add more");
+        await click(user, "button", "+ Add a service");
         expect(required("Service name")).toBe(true);
         expect(required(/Duration/)).toBe(true);
         expect(required(/Price/)).toBe(false);
@@ -337,7 +388,7 @@ describe("OnboardingPage", () => {
     });
 
     it("keeps the services of each profession", async () => {
-        const { user } = await goToServices();
+        const { user } = await goToReadyServices();
         await user.clear(input(/Price/));
         await user.type(input(/Price/), "35");
         const toFirstStep = async () => {
@@ -354,7 +405,8 @@ describe("OnboardingPage", () => {
         await toFirstStep();
         await click(user, "radio", "Hair");
         await toServices();
-        await screen.findByRole("checkbox", { name: "Haircut" });
+        await addReady(user);
+        expect(names()).toEqual(["Haircut"]);
         await toFirstStep();
         await click(user, "radio", "Nails");
         await toServices();
@@ -374,15 +426,13 @@ describe("OnboardingPage", () => {
         await click(user, "button", "Next");
         await click(user, "button", "Next");
         await click(user, "button", "Skip for now");
+        await addReady(user);
 
-        expect(
-            await screen.findByRole("checkbox", { name: "Haircut" }),
-        ).toBeTruthy();
-        expect(screen.queryByRole("checkbox", { name: "Pedicure" })).toBeNull();
+        expect(names()).toEqual(["Haircut"]);
     });
 
     it("comes back to the same step after a reload", async () => {
-        const { user } = await goToServices();
+        const { user } = await goToReadyServices();
         await user.clear(input(/Price/));
         await user.type(input(/Price/), "35");
         cleanup();
@@ -421,17 +471,44 @@ describe("OnboardingPage", () => {
         ).toBe("Mar");
     });
 
+    it("keeps the added services after a reload", async () => {
+        await goToReadyServices();
+        cleanup();
+
+        openPage(undefined, {}, "/onboarding?step=4");
+
+        await screen.findByText("Step 4 of 4");
+        expect(names()).toEqual(["Pedicure"]);
+    });
+
+    it("does not offer the ready-made services again after coming back", async () => {
+        const { user } = await goToReadyServices();
+        const offered = () =>
+            screen.queryByRole("button", { name: "Start with examples" });
+
+        await click(user, "button", "Back");
+        await click(user, "button", "Skip for now");
+        await screen.findByText("Step 4 of 4");
+        expect(offered()).toBeNull();
+        cleanup();
+        openPage(undefined, {}, "/onboarding?step=4");
+
+        await screen.findByText("Step 4 of 4");
+        expect(names()).toEqual(["Pedicure"]);
+        expect(offered()).toBeNull();
+    });
+
     it("keeps a removed service removed after a reload", async () => {
         const { user } = await goToServices();
-        await click(user, "button", "+ Add more");
+        await click(user, "button", "+ Add a service");
         await user.type(screen.getByLabelText("Service name"), "Gel");
         await click(user, "button", "Remove");
         cleanup();
 
         openPage(undefined, {}, "/onboarding?step=4");
 
-        await screen.findByRole("checkbox", { name: "Pedicure" });
-        expect(screen.queryByLabelText("Service name")).toBeNull();
+        await screen.findByText("Step 4 of 4");
+        expect(names()).toEqual([]);
     });
 
     it("forgets what was typed once the studio is created", async () => {

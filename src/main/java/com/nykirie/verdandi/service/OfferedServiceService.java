@@ -33,8 +33,16 @@ public class OfferedServiceService {
     private final ServiceCategoryRepository categoryRepository;
 
     @Transactional(readOnly = true)
-    public List<OfferedServiceResponse> getAllServices(UUID ownerId) {
+    public List<OfferedServiceResponse> getAllServicesByOwner(UUID ownerId) {
         return repository.findAllByStudioIdOrderBySortOrder(getStudioIdByOwnerId(ownerId)).stream()
+            .map(OfferedServiceResponse::from)
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<OfferedServiceResponse> getAllServicesForStudio(UUID studioId) {
+        return repository.findAllByStudioIdOrderBySortOrder(studioId).stream()
+            .filter(OfferedService::isActive)
             .map(OfferedServiceResponse::from)
             .toList();
     }

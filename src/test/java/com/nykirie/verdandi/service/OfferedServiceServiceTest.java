@@ -1,12 +1,15 @@
 package com.nykirie.verdandi.service;
 
+import com.nykirie.verdandi.entity.StudioTheme;
 import com.nykirie.verdandi.dto.OfferServiceRequest;
 import com.nykirie.verdandi.dto.OfferedServiceResponse;
 import com.nykirie.verdandi.dto.ReorderServicesRequest;
 import com.nykirie.verdandi.dto.ReorderServicesRequest.Position;
+import com.nykirie.verdandi.dto.ServiceTemplateResponse;
 import com.nykirie.verdandi.dto.StudioResponse;
 import com.nykirie.verdandi.entity.OfferedService;
 import com.nykirie.verdandi.entity.ServiceCategory;
+import com.nykirie.verdandi.entity.ServiceTemplate;
 import com.nykirie.verdandi.exception.CategoryNotFoundException;
 import com.nykirie.verdandi.exception.OfferedServiceNotFoundException;
 import com.nykirie.verdandi.exception.ServiceListChangedException;
@@ -29,6 +32,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -53,8 +57,9 @@ class OfferedServiceServiceTest {
 
     @BeforeEach
     void setUp() {
-        when(studioService.getStudioForOwner(OWNER_ID))
-            .thenReturn(new StudioResponse(STUDIO_ID, OWNER_ID, UUID.randomUUID(), "maria", "Maria", null, null, null, null, false));
+        // the samples of a profession are read without a studio
+        lenient().when(studioService.getStudioForOwner(OWNER_ID))
+            .thenReturn(new StudioResponse(STUDIO_ID, OWNER_ID, UUID.randomUUID(), "maria", "Maria", null, null, null, null, false, StudioTheme.FREYA));
     }
 
     @Test
@@ -128,6 +133,17 @@ class OfferedServiceServiceTest {
         assertThatThrownBy(() -> offeredServiceService.reorderServices(OWNER_ID,
             order(new Position(first.getId(), null), new Position(first.getId(), null))))
             .isInstanceOf(ServiceListChangedException.class);
+    }
+
+    @Test
+    void getTemplates_returnsTheSamplesOfTheProfession() {
+        UUID professionId = UUID.randomUUID();
+        when(templateRepository.findAllByProfessionIdOrderBySortOrder(professionId))
+            .thenReturn(List.of(new ServiceTemplate(professionId, "Manicure", 60, BigDecimal.TEN, 1)));
+
+        List<ServiceTemplateResponse> templates = offeredServiceService.getTemplates(professionId);
+
+        assertThat(templates).extracting(ServiceTemplateResponse::name).containsExactly("Manicure");
     }
 
     private static OfferServiceRequest request(String name, String description, UUID categoryId) {

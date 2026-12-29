@@ -3,6 +3,13 @@ package com.nykirie.verdandi.security;
 import com.nykirie.verdandi.security.handlers.RestAccessDeniedHandler;
 import com.nykirie.verdandi.security.handlers.RestAuthenticationFailureHandler;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer.FrameOptionsConfig;
+import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
+import org.springframework.security.web.header.writers.frameoptions.XFrameOptionsHeaderWriter;
+import org.springframework.security.web.header.writers.frameoptions.XFrameOptionsHeaderWriter.XFrameOptionsMode;
+import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
+import org.springframework.security.web.util.matcher.RegexRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -26,9 +33,19 @@ public class SecurityConfig {
                                            RestAccessDeniedHandler accessDeniedHandler,
                                            RestAuthenticationEntryPoint authenticationEntryPoint,
                                            RestAuthenticationFailureHandler restAuthenticationFailureHandler) {
+        // Settings previews the studio page in a frame; nothing else may be framed
+        RequestMatcher studioPage = RegexRequestMatcher.regexMatcher("^/(?!app(\\?|$))[a-z0-9-]+(\\?.*)?$");
+
         return http
             .csrf(CsrfConfigurer::spa)
+            .headers(headers -> headers
+                .frameOptions(FrameOptionsConfig::disable)
+                .addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(studioPage,
+                    new XFrameOptionsHeaderWriter(XFrameOptionsMode.SAMEORIGIN)))
+                .addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(new NegatedRequestMatcher(studioPage),
+                    new XFrameOptionsHeaderWriter(XFrameOptionsMode.DENY))))
             .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/{slug}").permitAll()
                 .requestMatchers("/actuator/health").permitAll()
                 .requestMatchers("/app/**").permitAll()
                 .requestMatchers("/api/v1/auth/register").permitAll()

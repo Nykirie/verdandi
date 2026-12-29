@@ -123,14 +123,12 @@ export function OnboardingPage() {
 
     function createWithServices(values: SampleServicesForm) {
         return create(
-            values.services
-                .filter((s) => s.selected)
-                .map(({ name, durationMin, bufferMin, price }) => ({
-                    name,
-                    durationMin,
-                    bufferMin,
-                    price,
-                })),
+            values.services.map(({ name, durationMin, bufferMin, price }) => ({
+                name,
+                durationMin,
+                bufferMin,
+                price,
+            })),
         );
     }
 
@@ -200,7 +198,6 @@ export function OnboardingPage() {
                 goBack();
             }}
             onCreate={createWithServices}
-            onSkip={() => create([])}
         />
     );
 }

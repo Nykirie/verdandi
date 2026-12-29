@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${studio.theme}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/app/page.css">
+  <title th:text="${studio.studioName}">Studio</title>
+</head>
+<body>
+<main class="mx-auto flex max-w-md flex-col gap-8 px-4 py-8">
+  <header class="flex flex-col gap-1 text-center">
+    <h1 class="heading-serif text-4xl wrap-break-word" th:text="${studio.studioName}">Studio name</h1>
+    <p th:if="${studio.address}" th:text="${studio.address}">Studio address</p>
+    <p th:if="${studio.phone}" th:text="${studio.phone}">Studio phone</p>
+  </header>
+
+  <nav class="flex flex-col gap-2" aria-label="Contact">
+    <a class="btn btn-primary rounded-full" th:if="${studio.phone}" th:href="|tel:${studio.phone}|">Call me</a>
+    <div class="flex gap-2">
+      <a class="btn btn-outline btn-primary flex-1 rounded-full" th:if="${studio.phone}"
+         th:href="|viber://chat?number=%2B${#strings.replace(studio.phone, '+', '')}|">Viber</a>
+      <a class="btn btn-outline btn-primary flex-1 rounded-full" th:if="${studio.phone}"
+         th:href="|https://wa.me/${#strings.replace(studio.phone, '+', '')}|">WhatsApp</a>
+      <a class="btn btn-outline btn-primary flex-1 rounded-full" th:if="${studio.instagram}"
+         th:href="|https://instagram.com/${#strings.replace(studio.instagram, '@', '')}|">Instagram</a>
+    </div>
+  </nav>
+
+  <p class="rounded-2xl border border-dashed border-base-300 px-4 py-8 text-center"
+     th:if="${groupedServices.isEmpty()}">Services are coming soon.</p>
+
+  <section class="flex flex-col gap-2" th:each="group : ${groupedServices}">
+    <h2 class="heading-serif text-2xl wrap-break-word" th:unless="${group.name.isEmpty()}"
+        th:text="${group.name}">Category</h2>
+    <ul class="flex flex-col gap-2">
+      <li class="flex items-center gap-3 rounded-2xl border border-base-300 bg-base-100 p-2 pr-4"
+          th:each="service : ${group.services}">
+        <span class="flex size-15 shrink-0 items-center justify-center rounded-xl bg-base-200" aria-hidden="true">
+          <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25">
+            <circle cx="12" cy="12" r="2.5"/>
+            <path d="M12 9.5C9 7 9.5 3 12 3s3 4 0 6.5M14.5 12c2.5-3 6.5-2.5 6.5 0s-4 3-6.5 0M12 14.5c3 2.5 2.5 6.5 0 6.5s-3-4 0-6.5M9.5 12C7 15 3 14.5 3 12s4-3 6.5 0"/>
+          </svg>
+        </span>
+        <div class="min-w-0 flex-1">
+          <p class="font-semibold wrap-break-word" th:text="${service.name}">Service</p>
+          <p class="text-sm wrap-break-word" th:if="${service.description}" th:text="${service.description}">What it includes</p>
+          <p class="text-sm">
+            <span th:text="|${service.durationMin} min|">60 min</span>
+            <span aria-hidden="true">·</span>
+            <span class="font-semibold"
+                  th:text="${service.price.signum() == 0} ? 'Free' : '€' + ${#numbers.formatDecimal(service.price, 1, 'NONE', 2, 'POINT')}">€25.00</span>
+          </p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

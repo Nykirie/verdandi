@@ -1,0 +1,27 @@
+/* colours and radius, of the app; the studio page picks one of studio-themes.css over them */
+@plugin "daisyui" {
+  themes: light --default;
+}
+
+@plugin "daisyui/theme" {
+  name: "light";
+  default: true;
+  --color-base-100: #ffffff;
+  --color-base-200: #e8e8f1;
+  --color-base-300: #d9d9e6;
+  --color-base-content: #26283f;
+  --color-primary: #45487a;
+  --color-primary-content: #f8f8fc;
+  --color-error: #b91c1c;
+  --color-error-content: #f8f8fc;
+  --radius-field: 0.75rem;
+}
+
+:root {
+  --bg: #f8f8fc;
+  --menu: #e8e8f1;
+  --menu-ink: #34365a;
+  --text: #26283f;
+  --error: #b91c1c;
+  --success: #15803d;
+}

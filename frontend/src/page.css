@@ -1,0 +1,22 @@
+/* the server-rendered studio page: only the classes its templates use */
+@import "tailwindcss" source(none);
+@import "@fontsource/nunito/400.css";
+@import "@fontsource/nunito/600.css";
+@import "@fontsource/cormorant-garamond/500.css";
+@import "./theme.css";
+@import "./studio-themes.css";
+
+@source "../../src/main/resources/templates";
+
+@utility heading-serif {
+  font-family: "Cormorant Garamond", serif;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+body {
+  min-height: 100vh;
+  font-family: "Nunito", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}

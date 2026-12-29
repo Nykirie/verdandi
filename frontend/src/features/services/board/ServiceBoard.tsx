@@ -24,7 +24,7 @@ import {
     reorderServices,
     servicesQuery,
 } from "../../../api/services";
-import { type Group, groupServices } from "../serviceList";
+import { type Group, groupServices, NO_CATEGORY } from "../serviceList";
 import { CategoryHeader } from "../categories/CategoryHeader";
 import { AddToCategory } from "./AddToCategory";
 import { collisionDetection, movedServices } from "./dragging";
@@ -184,11 +184,11 @@ export function ServiceBoard({ categories, services, reordering }: Props) {
                             </Sortable>
                         );
                     }
-                    // without categories there is one plain list; with them, "No category"
-                    // shows when it has services or one is being dragged
+                    // without categories there is one plain list; with them, "Other",
+                    // which while reordering shows only if it can take something
                     const hidden =
                         items.length === 0 &&
-                        (categories.length === 0 || !dragging);
+                        (categories.length === 0 || (reordering && !dragging));
                     return hidden ? null : (
                         <section
                             key="other"
@@ -196,10 +196,13 @@ export function ServiceBoard({ categories, services, reordering }: Props) {
                         >
                             {categories.length > 0 && (
                                 <h2 className="flex min-h-12 items-center rounded-t-xl border-b border-base-300 bg-base-200 px-4 text-base!">
-                                    No category
+                                    {NO_CATEGORY}
                                 </h2>
                             )}
                             {list(group)}
+                            {categories.length > 0 && !reordering && (
+                                <AddToCategory category={null} />
+                            )}
                         </section>
                     );
                 })}

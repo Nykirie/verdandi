@@ -1,22 +1,8 @@
 @import "tailwindcss";
 
-@plugin "daisyui" {
-  themes: light --default;
-}
+@import "./theme.css";
+@import "./studio-themes.css";
 
-@plugin "daisyui/theme" {
-  name: "light";
-  default: true;
-  --color-base-100: #ffffff;
-  --color-base-200: #f2ebdf;
-  --color-base-300: #e2d5c0;
-  --color-base-content: #3f2a22;
-  --color-primary: #85573f;
-  --color-primary-content: #fdf9f5;
-  --color-error: #b91c1c;
-  --color-error-content: #fdf9f5;
-  --radius-field: 0.75rem;
-}
 @layer base {
   h1,
   h2 {
@@ -30,13 +16,6 @@
     font-size: 2rem;
     font-weight: 600;
   }
-}
-
-:root {
-  --bg: #fdf9f5;
-  --text: #3f2a22;
-  --error: #b91c1c;
-  --success: #15803d;
 }
 
 * {
@@ -94,5 +73,64 @@ body {
 
   &::-webkit-inner-spin-button {
     appearance: none;
+  }
+}
+
+/* the tab behind the current menu item: rounded "ears" above and below join it to the page beside it */
+@utility menu-tab {
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    width: 1rem;
+    height: 1rem;
+    pointer-events: none;
+  }
+
+  &::before {
+    bottom: 100%;
+    background: radial-gradient(circle at 0 0, #0000 1rem, var(--bg) 1rem);
+  }
+
+  &::after {
+    top: 100%;
+    background: radial-gradient(circle at 0 100%, #0000 1rem, var(--bg) 1rem);
+  }
+}
+
+/* pointing at another menu item: it steps aside and gets a short line, with no background */
+@utility menu-hover {
+  position: relative;
+  transition:
+    translate 0.2s,
+    color 0.2s;
+
+  &::before {
+    content: "";
+    position: absolute;
+    left: 0.125rem;
+    width: 3px;
+    height: 0;
+    border-radius: 2px;
+    background: var(--menu-ink);
+    transition: height 0.2s;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background-color: transparent;
+    translate: 0.25rem 0;
+
+    &::before {
+      height: 1.125rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &::before {
+      transition: none;
+    }
   }
 }

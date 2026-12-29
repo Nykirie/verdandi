@@ -8,6 +8,7 @@ import {
 import { reorderServices, servicesQuery } from "../../../api/services";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { useServerAction } from "../../../lib/useServerAction";
+import { NO_CATEGORY } from "../serviceList";
 
 type Props = {
     category: Category;
@@ -66,7 +67,7 @@ export function RemoveCategory({ category, onCancel }: Props) {
                         to:
                     </legend>
                     <div className="flex flex-wrap gap-1.5">
-                        {[...others, { id: null, name: "No category" }].map(
+                        {[...others, { id: null, name: NO_CATEGORY }].map(
                             (option) => (
                                 <button
                                     key={option.id ?? "none"}

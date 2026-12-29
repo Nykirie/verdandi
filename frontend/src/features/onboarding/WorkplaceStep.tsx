@@ -38,7 +38,7 @@ export function WorkplaceStep({
         <StepCard
             step={3}
             title="Where do you work?"
-            hint="Choose one or both."
+            hint={"Choose one or both.\nYou can change this later in Settings."}
             onBack={() => onBack(withAddress(getValues()))}
         >
             <form
@@ -58,7 +58,7 @@ export function WorkplaceStep({
                         <span className="choice-tick">
                             <Check size={10} aria-hidden />
                         </span>
-                        <span className="choice-card justify-center font-semibold">
+                        <span className="choice-card justify-center px-6 font-semibold">
                             At my address
                         </span>
                     </label>
@@ -71,7 +71,7 @@ export function WorkplaceStep({
                         <span className="choice-tick">
                             <Check size={10} aria-hidden />
                         </span>
-                        <span className="choice-card justify-center font-semibold">
+                        <span className="choice-card justify-center px-6 font-semibold">
                             I go to people's addresses
                         </span>
                     </label>
