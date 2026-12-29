@@ -48,7 +48,7 @@
             <span th:text="|${service.durationMin} min|">60 min</span>
             <span aria-hidden="true">·</span>
             <span class="font-semibold"
-                  th:text="${service.price.signum() == 0} ? 'Free' : |€${#numbers.formatDecimal(service.price, 1, 'NONE', 2, 'POINT')}|">€25.00</span>
+                  th:text="${service.price.signum() == 0} ? 'Free' : '€' + ${#numbers.formatDecimal(service.price, 1, 'NONE', 2, 'POINT')}">€25.00</span>
           </p>
         </div>
       </li>
