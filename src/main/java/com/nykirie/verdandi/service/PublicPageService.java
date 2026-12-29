@@ -26,16 +26,18 @@ public class PublicPageService {
             var items = services.stream()
                 .filter(service -> category.id().equals(service.categoryId()))
                 .toList();
-            groups.add(new ServiceGroupResponse(category.name(), items));
+            if (!items.isEmpty()) {
+                groups.add(new ServiceGroupResponse(category.name(), items));
+            }
         }
         var withoutCategory = services.stream()
-            .filter(s -> s.categoryId() == null)
+            .filter(service -> service.categoryId() == null)
             .toList();
-        groups.add(new ServiceGroupResponse("Other", withoutCategory));
-
-        return groups.stream()
-            .filter(group -> !group.services().isEmpty())
-            .toList();
-
+        if (!withoutCategory.isEmpty()) {
+            // "Other" only means something next to a category; alone the group has no name
+            var name = groups.isEmpty() ? "" : "Other";
+            groups.add(new ServiceGroupResponse(name, withoutCategory));
+        }
+        return List.copyOf(groups);
     }
 }

@@ -63,6 +63,16 @@ class PublicPageServiceTest {
         assertThat(publicPageService.getServiceGroups(STUDIO_ID)).isEmpty();
     }
 
+    @Test
+    void getServiceGroups_whenNothingIsInACategory_leavesTheGroupUnnamed() {
+        OfferedServiceResponse consultation = service("Consultation", null);
+        givenStudio(List.of(NAILS), List.of(consultation));
+
+        List<ServiceGroupResponse> groups = publicPageService.getServiceGroups(STUDIO_ID);
+
+        assertThat(groups).containsExactly(new ServiceGroupResponse("", List.of(consultation)));
+    }
+
     private void givenStudio(List<ServiceCategoryResponse> categories, List<OfferedServiceResponse> services) {
         when(categoryService.getVisibleCategoriesForStudio(STUDIO_ID)).thenReturn(categories);
         when(offeredServiceService.getAllServicesForStudio(STUDIO_ID)).thenReturn(services);

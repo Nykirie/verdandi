@@ -112,7 +112,9 @@ class PublicPageControllerIT extends AbstractPostgresTest {
         mockMvc.perform(get("/maria-nogti"))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Gel manicure")))
-            .andExpect(content().string(not(containsString("Secret pedicure"))));
+            .andExpect(content().string(not(containsString("Secret pedicure"))))
+            // without categories there is nothing to tell apart
+            .andExpect(content().string(not(containsString("<h2"))));
     }
 
     @Test
@@ -234,6 +236,14 @@ class PublicPageControllerIT extends AbstractPostgresTest {
         for (StudioTheme theme : StudioTheme.values()) {
             assertThat(css).containsPattern("data-theme=\"?" + theme.name());
         }
+    }
+
+    @Test
+    void studioPage_withoutServices_saysTheyAreComing() throws Exception {
+        saveStudio("maria-nogti", "Мария Ногти");
+
+        mockMvc.perform(get("/maria-nogti"))
+            .andExpect(content().string(containsString("Services are coming soon.")));
     }
 
     @Test
