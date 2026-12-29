@@ -9,6 +9,7 @@ import com.nykirie.verdandi.repository.ProfessionRepository;
 import com.nykirie.verdandi.repository.ServiceCategoryRepository;
 import com.nykirie.verdandi.repository.StudioRepository;
 import com.nykirie.verdandi.service.OfferedServiceService;
+import com.nykirie.verdandi.service.SlugGenerator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,9 +25,18 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -58,6 +68,8 @@ class StudioControllerIT extends AbstractPostgresTest {
 
     @MockitoSpyBean
     private OfferedServiceService offeredServiceService;
+    @MockitoSpyBean
+    private SlugGenerator slugGenerator;
     @Autowired
     private OfferedServiceRepository offeredServiceRepository;
     @Autowired
@@ -173,6 +185,31 @@ class StudioControllerIT extends AbstractPostgresTest {
         createStudio(ana, "Мария Коса", profession.getId())
             .andExpect(status().isConflict())
             .andExpect(jsonPath("$.code").value("STUDIO_LIMIT_REACHED"));
+    }
+
+    @Test
+    void createStudio_whenTwoRequestsArriveTogether_createsOnlyOneStudio() throws Exception {
+        LoggedInUser ana = loginHelper.logInAsSpecialist("ana@example.com");
+        // Holds both requests after the "already has a studio?" check, so neither sees the other's studio.
+        CyclicBarrier bothPassedTheCheck = new CyclicBarrier(2);
+        doAnswer(invocation -> {
+            bothPassedTheCheck.await(10, TimeUnit.SECONDS);
+            return invocation.callRealMethod();
+        }).when(slugGenerator).generateSlug(any());
+
+        List<Callable<Integer>> requests = List.of(
+            () -> createStudio(ana, "Мария Ногти", profession.getId()).andReturn().getResponse().getStatus(),
+            () -> createStudio(ana, "Мария Коса", profession.getId()).andReturn().getResponse().getStatus());
+
+        try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+            List<Integer> statuses = executor.invokeAll(requests).stream()
+                .map(Future::resultNow)
+                .toList();
+
+            assertThat(statuses).containsExactlyInAnyOrder(201, 409);
+        }
+        mockMvc.perform(get(STUDIOS_URL).session(ana.session()))
+            .andExpect(status().isOk());
     }
 
     @Test

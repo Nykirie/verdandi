@@ -1,6 +1,6 @@
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import { useNavigate } from "react-router";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeApi, type Sent } from "../../test/fakeApi";
 import { renderAt } from "../../test/renderAt";
 import { OnboardingPage } from "./OnboardingPage";
@@ -216,6 +216,39 @@ describe("OnboardingPage", () => {
 
         await screen.findByText("Went to /");
         expect(sent[0].body).toEqual(created([]));
+    });
+
+    it("opens the dashboard when the studio turns out to exist already", async () => {
+        let exists = false;
+        const { user } = await goToServices(() => {
+            exists = true;
+            return Response.json(
+                { code: "STUDIO_LIMIT_REACHED" },
+                { status: 409 },
+            );
+        });
+        // the first request got through, so reading the studio now finds it
+        const fake = fetch;
+        vi.stubGlobal("fetch", async (url: string, init?: RequestInit) =>
+            exists && !init?.method && url === "/api/v1/studios"
+                ? Response.json({ studioId: "studio", slug: "maria" })
+                : fake(url, init),
+        );
+
+        await click(user, "button", "Create studio");
+
+        expect(await screen.findByText("Went to /")).toBeTruthy();
+    });
+
+    it("stays on the step after a conflict when there is still no studio", async () => {
+        const { user } = await goToServices(() =>
+            Response.json({ code: "DATA_CONFLICT" }, { status: 409 }),
+        );
+
+        await click(user, "button", "Create studio");
+
+        await screen.findByText("Could not create the studio. Try again.");
+        expect(screen.getByText("Step 4 of 4")).toBeTruthy();
     });
 
     it("adds the ready-made services only once", async () => {

@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { type PersonForm, personSchema } from "../../api/schemas";
+import { type SpecialistForm, specialistSchema } from "../../api/schemas";
 import { TextField } from "../../components/TextField";
 import { StepCard } from "./StepCard";
 
@@ -11,19 +11,19 @@ export function ContactsStep({
     onBack,
     onNext,
 }: {
-    defaultValues?: PersonForm;
+    defaultValues?: SpecialistForm;
     phoneError?: string;
-    onType: (values: PersonForm) => void;
-    onBack: (values: PersonForm) => void;
-    onNext: (values: PersonForm) => void;
+    onType: (values: SpecialistForm) => void;
+    onBack: (values: SpecialistForm) => void;
+    onNext: (values: SpecialistForm) => void;
 }) {
     const {
         register,
         getValues,
         handleSubmit,
         formState: { errors },
-    } = useForm<PersonForm>({
-        resolver: zodResolver(personSchema),
+    } = useForm<SpecialistForm>({
+        resolver: zodResolver(specialistSchema),
         defaultValues: defaultValues ?? {
             specialistName: "",
             phone: "",

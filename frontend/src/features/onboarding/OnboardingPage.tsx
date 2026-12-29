@@ -7,9 +7,9 @@ import {
     useSearchParams,
 } from "react-router";
 import {
-    personSchema,
     type OnboardingForm,
-    type PersonForm,
+    type SpecialistForm,
+    specialistSchema,
     type SampleServicesForm,
     type ServiceForm,
     type WorkplaceForm,
@@ -37,7 +37,7 @@ export function OnboardingPage() {
     const [studioTyped, setStudioTyped] = useDraftState<
         OnboardingForm | undefined
     >("studioTyped", undefined);
-    const [person, setPerson] = useDraftState<PersonForm | undefined>(
+    const [person, setPerson] = useDraftState<SpecialistForm | undefined>(
         "person",
         undefined,
     );
@@ -60,7 +60,7 @@ export function OnboardingPage() {
     // an address cannot jump over a step that is still empty
     const reachable = !studioData
         ? 1
-        : !personSchema.safeParse(person).success
+        : !specialistSchema.safeParse(person).success
           ? 2
           : 4;
     const step = Math.min(Number(params.get("step")) || 1, reachable);
@@ -110,6 +110,11 @@ export function OnboardingPage() {
                     setPhoneError(phone.message);
                     goTo(2);
                     return;
+                }
+                if (response.status === 409) {
+                    await queryClient.invalidateQueries({
+                        queryKey: studioQuery.queryKey,
+                    });
                 }
                 return "Could not create the studio. Try again.";
             }

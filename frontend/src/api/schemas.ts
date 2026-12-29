@@ -88,12 +88,12 @@ export const contactsSchema = z.object({
 export type ContactsForm = z.infer<typeof contactsSchema>;
 
 // the onboarding asks for the contacts on two steps
-export const personSchema = contactsSchema.pick({
+export const specialistSchema = contactsSchema.pick({
     specialistName: true,
     phone: true,
     instagram: true,
 });
-export type PersonForm = z.infer<typeof personSchema>;
+export type SpecialistForm = z.infer<typeof specialistSchema>;
 
 export const workplaceSchema = contactsSchema.pick({
     address: true,
