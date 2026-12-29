@@ -35,7 +35,9 @@ export function StepCard({
                     Step {step} of 4
                 </p>
                 <h1 className="mt-1 text-center text-3xl">{title}</h1>
-                <p className="mt-2 text-center text-sm opacity-70">{hint}</p>
+                <p className="mt-2 text-center text-sm whitespace-pre-line opacity-70">
+                    {hint}
+                </p>
                 {children}
             </div>
         </main>

@@ -35,7 +35,7 @@ export function ContactsStep({
         <StepCard
             step={2}
             title="Set up your contacts"
-            hint="You can change everything later."
+            hint="You can change them later in Settings."
             onBack={() => onBack(getValues())}
         >
             <form

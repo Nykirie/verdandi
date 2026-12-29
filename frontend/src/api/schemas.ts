@@ -62,7 +62,8 @@ export type ServiceForm = z.infer<typeof serviceSchema>;
 export const sampleServicesSchema = z.object({
     services: z.array(
         serviceSchema.extend({
-            selected: z.boolean(),
+            // added from the samples of the profession
+            ready: z.boolean().optional(),
         }),
     ),
 });

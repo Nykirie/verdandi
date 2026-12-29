@@ -1,25 +1,24 @@
-import { useFieldArray, useForm } from "react-hook-form";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { SampleServicesForm, sampleServicesSchema } from "../../api/schemas";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
-import { getServiceTemplates, ServiceTemplate } from "../../api/services";
+import { getServiceTemplates } from "../../api/services";
 import { FieldError } from "../../components/FieldError";
-import { Loading } from "../../components/PageStatus";
-import { useState } from "react";
 import { StepCard } from "./StepCard";
 
+// the same soft fields as in the service form of the dashboard
 const boxClass =
-    "input h-10 w-full border-base-300 has-[[aria-invalid=true]]:border-error";
+    "input h-10 w-full border-base-300 bg-base-200/50 focus-within:border-primary focus-within:outline-primary has-[[aria-invalid=true]]:border-error";
 const numberFields = [
     { name: "durationMin", label: "Duration", unit: "min" },
     { name: "price", label: "Price", unit: "€" },
 ] as const;
 type Props = {
+    professionId: string;
     defaultValues?: SampleServicesForm;
     onType: (values: SampleServicesForm) => void;
     onBack: (values: SampleServicesForm) => void;
     onCreate: (values: SampleServicesForm) => Promise<void>;
-    onSkip: () => Promise<void>;
     slug: string;
     formError: string;
 };
@@ -27,46 +26,16 @@ type Props = {
 export function ServicesStep({
     professionId,
     defaultValues,
-    ...props
-}: Props & { professionId: string }) {
-    const templates = useQuery({
-        queryKey: ["service-templates", professionId],
-        queryFn: () => getServiceTemplates(professionId),
-    });
-    if (!templates.data) return <Loading />;
-
-    const initial = defaultValues ?? {
-        services: templates.data.map((t) => ({
-            ...t,
-            bufferMin: 0,
-            selected: true,
-        })),
-    };
-    return (
-        <ServicesForm
-            {...props}
-            templates={templates.data}
-            defaultValues={initial}
-        />
-    );
-}
-
-function ServicesForm({
-    templates,
-    defaultValues,
     slug,
     formError,
     onType,
     onBack,
     onCreate,
-    onSkip,
-}: Required<Props> & { templates: ServiceTemplate[] }) {
-    const [skipping, setSkipping] = useState(false);
-    async function skip() {
-        setSkipping(true);
-        await onSkip();
-        setSkipping(false);
-    }
+}: Props) {
+    const templates = useQuery({
+        queryKey: ["service-templates", professionId],
+        queryFn: () => getServiceTemplates(professionId),
+    });
     const {
         register,
         handleSubmit,
@@ -75,20 +44,31 @@ function ServicesForm({
         formState: { errors, isSubmitting },
     } = useForm<SampleServicesForm>({
         resolver: zodResolver(sampleServicesSchema),
-        defaultValues,
+        defaultValues: defaultValues ?? { services: [] },
     });
-    const busy = isSubmitting || skipping;
     const { fields, append, remove } = useFieldArray({
         control,
         name: "services",
     });
+    // without a ready-made service in the list they can be added (again)
+    const hasReady = useWatch({ control, name: "services" }).some(
+        (service) => service.ready,
+    );
+
+    function add(
+        services: SampleServicesForm["services"],
+        { focus }: { focus: boolean },
+    ) {
+        append(services, { shouldFocus: focus });
+        onType(getValues());
+    }
 
     return (
         <StepCard
             step={4}
             title="Your services"
-            hint="Keep what you offer and adjust time and price. You can change everything and add more later."
-            busy={busy}
+            hint="Add your services now, or later from your dashboard."
+            busy={isSubmitting}
             onBack={() => onBack(getValues())}
         >
             <form
@@ -100,35 +80,22 @@ function ServicesForm({
                 {fields.map((field, index) => (
                     <fieldset
                         key={field.id}
-                        className="rounded-xl border border-base-300 p-3"
+                        className="rounded-xl border border-l-4 border-base-300 border-l-primary p-3"
                     >
-                        <label className="flex cursor-pointer items-center gap-3 font-semibold">
-                            <input
-                                type="checkbox"
-                                className="checkbox checkbox-sm checkbox-primary"
-                                {...register(`services.${index}.selected`)}
-                            />
-                            {index < templates.length ? (
-                                templates[index].name
-                            ) : (
-                                <input
-                                    type="text"
-                                    aria-label="Service name"
-                                    placeholder="Service name *"
-                                    required
-                                    aria-describedby={
-                                        errors.services?.[index]?.name
-                                            ? `${field.id}-name-error`
-                                            : undefined
-                                    }
-                                    className="input h-10 flex-1 border-base-300 aria-invalid:border-error"
-                                    aria-invalid={
-                                        !!errors.services?.[index]?.name
-                                    }
-                                    {...register(`services.${index}.name`)}
-                                />
-                            )}
-                        </label>
+                        <input
+                            type="text"
+                            aria-label="Service name"
+                            placeholder="Service name *"
+                            required
+                            aria-describedby={
+                                errors.services?.[index]?.name
+                                    ? `${field.id}-name-error`
+                                    : undefined
+                            }
+                            className="input h-10 w-full border-base-300 bg-base-200/50 font-semibold focus:border-primary focus:outline-primary aria-invalid:border-error"
+                            aria-invalid={!!errors.services?.[index]?.name}
+                            {...register(`services.${index}.name`)}
+                        />
                         <FieldError
                             id={`${field.id}-name-error`}
                             message={errors.services?.[index]?.name?.message}
@@ -196,33 +163,55 @@ function ServicesForm({
                                 </div>
                             ))}
                         </div>
-                        {index >= templates.length && (
-                            <button
-                                type="button"
-                                className="btn mt-2 rounded-full btn-ghost text-error btn-sm"
-                                onClick={() => {
-                                    remove(index);
-                                    onType(getValues());
-                                }}
-                            >
-                                Remove
-                            </button>
-                        )}
+                        <button
+                            type="button"
+                            className="btn mt-2 rounded-full btn-ghost text-error btn-sm"
+                            onClick={() => {
+                                remove(index);
+                                onType(getValues());
+                            }}
+                        >
+                            Remove
+                        </button>
                     </fieldset>
                 ))}
+                {!hasReady && !!templates.data?.length && (
+                    <button
+                        type="button"
+                        className="btn h-11 rounded-full btn-outline btn-primary"
+                        onClick={() =>
+                            add(
+                                templates.data.map((template) => ({
+                                    ...template,
+                                    bufferMin: 0,
+                                    ready: true,
+                                })),
+                                // no keyboard popping up on a phone
+                                { focus: false },
+                            )
+                        }
+                    >
+                        Start with examples
+                    </button>
+                )}
                 <button
                     type="button"
-                    className="btn rounded-full btn-ghost text-primary"
+                    className="btn h-11 rounded-full btn-outline btn-primary"
                     onClick={() =>
-                        append({
-                            name: "",
-                            durationMin: 60,
-                            bufferMin: 0,
-                            selected: true,
-                        } as SampleServicesForm["services"][number])
+                        add(
+                            [
+                                {
+                                    name: "",
+                                    durationMin: 60,
+                                    bufferMin: 0,
+                                    price: 0,
+                                },
+                            ],
+                            { focus: true },
+                        )
                     }
                 >
-                    + Add more
+                    + Add a service
                 </button>
                 <div className="rounded-xl bg-base-200 px-3 py-2 text-sm">
                     <p className="break-all">
@@ -239,20 +228,12 @@ function ServicesForm({
                 <button
                     type="submit"
                     className="btn mt-2 h-11 w-full rounded-full shadow-none btn-primary"
-                    disabled={busy}
+                    disabled={isSubmitting}
                 >
-                    {busy && (
+                    {isSubmitting && (
                         <span className="loading loading-sm loading-spinner" />
                     )}
-                    {busy ? "Saving…" : "Create studio"}
-                </button>
-                <button
-                    type="button"
-                    className="btn h-11 w-full rounded-full btn-ghost"
-                    disabled={busy}
-                    onClick={skip}
-                >
-                    Skip for now
+                    {isSubmitting ? "Saving…" : "Create studio"}
                 </button>
             </form>
         </StepCard>
