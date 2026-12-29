@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
@@ -48,11 +48,27 @@ describe("ServicesPage", () => {
         expect(screen.getByText("Edit service")).toBeTruthy();
 
         await user.click(
-            screen.getByRole("button", { name: "Add a new service" }),
+            screen.getAllByRole("button", { name: /^Add service/ })[0],
         );
 
         expect(screen.queryByText("Edit service")).toBeNull();
-        expect(screen.getByText("New service")).toBeTruthy();
+        expect(screen.getByText("New service in Hands")).toBeTruthy();
+    });
+
+    it("has a general add button only while there are no categories", async () => {
+        fakeApi([hands], [manicure]);
+        await open();
+        expect(
+            screen.queryByRole("button", { name: "Add a new service" }),
+        ).toBeNull();
+
+        cleanup();
+        fakeApi([], []);
+        await open();
+
+        expect(
+            screen.getByRole("button", { name: "Add a new service" }),
+        ).toBeTruthy();
     });
 
     it("leaves hidden services out of the preview", async () => {

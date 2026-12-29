@@ -68,21 +68,24 @@ export function ServicesPage() {
                                         Reorder
                                     </button>
                                 )}
-                                <button
-                                    type="button"
-                                    className="btn h-10 rounded-full shadow-none btn-primary sm:h-9"
-                                    aria-expanded={openForm === "service"}
-                                    onClick={() =>
-                                        setOpenForm(
-                                            openForm === "service"
-                                                ? null
-                                                : "service",
-                                        )
-                                    }
-                                >
-                                    <Plus size={18} />
-                                    Add a new service
-                                </button>
+                                {/* with categories, each one has its own button */}
+                                {categories.data.length === 0 && (
+                                    <button
+                                        type="button"
+                                        className="btn h-10 rounded-full shadow-none btn-primary sm:h-9"
+                                        aria-expanded={openForm === "service"}
+                                        onClick={() =>
+                                            setOpenForm(
+                                                openForm === "service"
+                                                    ? null
+                                                    : "service",
+                                            )
+                                        }
+                                    >
+                                        <Plus size={18} />
+                                        Add a new service
+                                    </button>
+                                )}
                             </>
                         )}
                     </div>
@@ -91,15 +94,6 @@ export function ServicesPage() {
                         <div className="mt-4 overflow-hidden rounded-xl border border-base-300">
                             <ServiceEditor
                                 title="New service"
-                                // with one category, a new service starts in it
-                                defaultValues={
-                                    categories.data.length === 1
-                                        ? {
-                                              bufferMin: 0,
-                                              categoryId: categories.data[0].id,
-                                          }
-                                        : undefined
-                                }
                                 save={createService}
                                 onClose={() => closeKey("service")}
                             />
